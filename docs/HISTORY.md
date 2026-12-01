@@ -66,3 +66,9 @@
 ## 2026-04-03 — 저장소 시작
 
 - 프런트엔드 초기 파일을 추가했다. (`e8f9fa6`)
+# 2026-12-01 — Codex app-server 업무 데이터 변경
+
+- 업무 허브에 자연어 요청 패널과 Codex 변경 제안의 전후 비교/승인 UI를 추가했다. 저장은 백엔드 제안 승인 후에만 진행한다.
+- API 인증이 있는 Work Hub 세션에서만 패널을 표시한다. 테스트 미리보기 로그인과 localStorage 데이터는 backend assistant와 연결하지 않는다.
+- `test` 커밋 `36dba9c`를 푸시하고 `https://test--ryu-cosme.netlify.app/`에서 페이지 및 배포 번들의 UI 포함을 확인했다. lint, TypeScript 검사, Vite build 통과.
+
