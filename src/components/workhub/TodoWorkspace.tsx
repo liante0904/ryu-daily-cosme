@@ -26,6 +26,9 @@ function TodoRow({ item, onSave }: { item: HubWorkItem; onSave: Props['onSave'] 
     <tr className={item.status === '완료' ? 'todo-done' : ''}>
       <td><input type="checkbox" aria-label={`${item.title} 완료`} checked={item.status === '완료'} disabled={busy}
         onChange={(event) => void save({ status: event.target.checked ? '완료' : '할 일' })} /></td>
+      <td><input type="date" aria-label={`${item.title} 기한`} value={due} disabled={busy}
+        onChange={(event) => setDue(event.target.value)}
+        onBlur={() => { if (due !== item.due) void save({ due }); }} /></td>
       <td>
         <input aria-label="해야 할 일 수정" value={title} disabled={busy} maxLength={180}
           onChange={(event) => setTitle(event.target.value)}
@@ -33,9 +36,6 @@ function TodoRow({ item, onSave }: { item: HubWorkItem; onSave: Props['onSave'] 
           onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
         {error && <span className="todo-error" role="alert">{error}</span>}
       </td>
-      <td><input type="date" aria-label={`${item.title} 기한`} value={due} disabled={busy}
-        onChange={(event) => setDue(event.target.value)}
-        onBlur={() => { if (due !== item.due) void save({ due }); }} /></td>
     </tr>
   );
 }
@@ -66,13 +66,13 @@ export function TodoWorkspace({ items, onSave }: Props) {
       <form onSubmit={(event) => void add(event)}>
         <div className="todo-scroll">
           <table className="todo-table">
-            <thead><tr><th scope="col">완료</th><th scope="col">해야 할 일</th><th scope="col">기한</th></tr></thead>
+            <thead><tr><th scope="col">완료</th><th scope="col">기한</th><th scope="col">해야 할 일</th></tr></thead>
             <tbody>
               {tasks.map((item) => <TodoRow key={`${item.id}:${item.updated}`} item={item} onSave={onSave} />)}
               <tr>
                 <td><input type="checkbox" disabled aria-label="새 할 일 완료" /></td>
-                <td><input aria-label="새 해야 할 일" placeholder="해야 할 일을 입력하세요" value={title} required maxLength={180} disabled={busy} onChange={(event) => setTitle(event.target.value)} /></td>
                 <td><input type="date" aria-label="새 할 일 기한" value={due} disabled={busy} onChange={(event) => setDue(event.target.value)} /></td>
+                <td><input aria-label="새 해야 할 일" placeholder="해야 할 일을 입력하세요" value={title} required maxLength={180} disabled={busy} onChange={(event) => setTitle(event.target.value)} /></td>
               </tr>
             </tbody>
           </table>
