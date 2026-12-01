@@ -1,5 +1,6 @@
 .codex-launch{display:inline-flex;align-items:center;gap:7px;border:1px solid #ded8d1;border-radius:999px;background:#fff;padding:9px 13px;color:#3c332e;font-size:12px;font-weight:700;cursor:pointer}
 .codex-panel .codex-menu-hints{border-radius:9px;background:#f8f5f2;padding:9px 10px;font-size:11px;line-height:1.7;color:#63584f}.codex-menu-hints b{display:block;color:#44382f}
+.codex-panel .codex-paste-hint{margin:7px 0;font-size:11px}.codex-char-count{display:block;margin-top:4px;text-align:right;color:#8b8179;font-size:10px}
 .codex-panel{position:fixed;z-index:40;right:22px;bottom:22px;width:min(410px,calc(100vw - 28px));max-height:min(78vh,720px);overflow:auto;border:1px solid #e8e0d9;border-radius:18px;background:#fff;box-shadow:0 16px 55px #3d291c26;padding:18px;color:#302923}
 .codex-panel>header,.codex-panel>header>div{display:flex;align-items:center;justify-content:space-between;gap:9px}.codex-panel>header>div{justify-content:flex-start}.codex-panel>header button{border:0;background:transparent;cursor:pointer;color:inherit}
 .codex-panel>p{font-size:12px;color:#776d66;line-height:1.6}.codex-panel textarea{box-sizing:border-box;width:100%;min-height:94px;border:1px solid #e8e0d9;border-radius:11px;padding:11px;resize:vertical;font:inherit;font-size:13px}
