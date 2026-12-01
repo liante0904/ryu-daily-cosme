@@ -1,0 +1,99 @@
+import { useEffect, useState } from 'react';
+import { Bot, Check, ChevronDown, LoaderCircle, Send, X } from 'lucide-react';
+import { API_BASE_URL } from '../../utils';
+import './WorkHubAssistant.css';
+
+type Proposal = {
+  action: 'create' | 'update' | 'delete' | 'clarify';
+  summary: string;
+  question?: string | null;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+};
+type Job = { id: string; status: string; proposal?: Proposal | null; error?: string | null };
+
+const label: Record<string, string> = {
+  area: '영역', category: '분류', title: '제목', status: '상태', priority: '우선순위',
+  owner: '담당자', due: '기한', memo: '메모', link: '링크', channel: '채널', agency: '대행사',
+};
+
+async function assistantRequest(token: string, path: string, method = 'GET', body?: unknown) {
+  const response = await fetch(`${API_BASE_URL}/ryu/workhub/assistant${path}`, {
+    method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const payload = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(payload?.detail || `요청 실패 (${response.status})`);
+  return payload;
+}
+
+export function WorkHubAssistant({ token, onApplied }: { token: string; onApplied: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [command, setCommand] = useState('');
+  const [job, setJob] = useState<Job | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!job?.id || !['queued', 'planning'].includes(job.status)) return;
+    const timer = window.setInterval(() => {
+      void assistantRequest(token, `/jobs/${job.id}`).then(setJob).catch((reason: Error) => setError(reason.message));
+    }, 1600);
+    return () => window.clearInterval(timer);
+  }, [job?.id, job?.status, token]);
+
+  const submit = async () => {
+    if (!command.trim()) return;
+    setBusy(true); setError('');
+    try { setJob(await assistantRequest(token, '/jobs', 'POST', { command: command.trim() })); setCommand(''); }
+    catch (reason) { setError((reason as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  const decide = async (choice: 'approve' | 'reject') => {
+    if (!job) return;
+    setBusy(true); setError('');
+    try {
+      await assistantRequest(token, `/jobs/${job.id}/${choice}`, 'POST');
+      setJob({ ...job, status: choice === 'approve' ? 'completed' : 'rejected' });
+      if (choice === 'approve') onApplied();
+    } catch (reason) { setError((reason as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  const proposal = job?.proposal;
+  const before = proposal?.before || {};
+  const after = proposal?.after || {};
+  const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((key) => key !== 'updated' && before[key] !== after[key]);
+
+  return <>
+    <button className="codex-launch" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <Bot size={17} /> Codex에 요청 <ChevronDown size={14} />
+    </button>
+    {open && <section className="codex-panel" aria-label="Codex 데이터 변경 요청">
+      <header><div><Bot size={18} /><strong>업무 데이터 요청</strong></div><button onClick={() => setOpen(false)} aria-label="닫기"><X size={17} /></button></header>
+      <p>요청 내용을 적으면 변경안을 만들어요. 데이터는 승인 전까지 저장되지 않습니다.</p>
+      <textarea value={command} onChange={(event) => setCommand(event.target.value)} placeholder="예: 블로그에 업체명 라라뷰티, 대행사 리뷰노트, 기한 12월 10일 추가해줘" maxLength={2000} />
+      <button className="codex-submit" disabled={busy || !command.trim()} onClick={() => void submit()}>
+        {busy ? <LoaderCircle className="spin" size={16} /> : <Send size={15} />} 요청 보내기
+      </button>
+      {job && <div className="codex-result">
+        {['queued', 'planning'].includes(job.status) && <span><LoaderCircle className="spin" size={16} /> 변경안을 만들고 있어요…</span>}
+        {job.status === 'awaiting_approval' && proposal && <>
+          <strong>{proposal.summary}</strong>
+          {proposal.action === 'delete' ? <p>삭제 대상: {String(before.title || '')}</p> : <div className="codex-diff">
+            {(proposal.action === 'create' ? Object.keys(after) : changed).filter((key) => key !== 'id' && key !== 'updated').map((key) => <div key={key}><b>{label[key] || key}</b><span>{proposal.action === 'create' ? '' : String(before[key] ?? '—')}</span><i>→</i><span>{String(after[key] ?? '—')}</span></div>)}
+          </div>}
+          <div className="codex-decisions"><button disabled={busy} onClick={() => void decide('reject')}>거절</button><button disabled={busy} onClick={() => void decide('approve')}><Check size={15} /> {proposal.action === 'delete' ? '삭제 승인' : '승인하고 저장'}</button></div>
+        </>}
+        {job.status === 'needs_input' && <p>{proposal?.question || '요청을 더 구체적으로 적어주세요.'}</p>}
+        {job.status === 'completed' && <p className="success">변경사항을 저장했어요.</p>}
+        {job.status === 'rejected' && <p>변경안을 거절했어요.</p>}
+        {job.status === 'failed' && <p>{job.error || '변경안을 만들지 못했어요.'}</p>}
+        {job.status === 'expired' && <p>요청 시간이 만료됐어요. 다시 요청해 주세요.</p>}
+      </div>}
+      {error && <p className="codex-error">{error}</p>}
+    </section>}
+  </>;
+}

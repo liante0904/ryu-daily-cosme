@@ -41,6 +41,7 @@ Work Hub view navigation records `{ area, category, view }` in `history.state`. 
 | Legacy local data parsing | `src/storage/legacyWorkHubStorage.ts` | Reads and normalizes the old Work Hub localStorage payload. |
 | One-time legacy import | `src/services/migrateLegacyWorkHubItems.ts` | Copies missing IDs to the selected repository and marks the import complete. |
 | Auth, repository selection, loading and CRUD state | `src/hooks/useWorkHub.ts` | Orchestrates the boundaries above for React screens. |
+| Codex Work Hub assistant prompt, job polling and approval preview | `src/components/workhub/WorkHubAssistant.tsx`, `WorkHubAssistant.css` | Talks only to the authenticated backend queue; approval reloads repository data. |
 | Work item normalization | `src/domain/workHubItem.ts` | Converts partial persisted records to the current model. |
 | Categories, statuses, blank items and metrics | `src/workHubConfig.ts` | Work Hub configuration and small domain helpers. |
 
@@ -77,6 +78,8 @@ The old and new screens share the keyword list stored under `mafia-keywords`. Ke
 ### Work Hub
 
 `App` → `useWorkHub` → API or test repository → `HubWorkItem[]` → navigation/view components.
+
+The floating Codex assistant is available only with an API-authenticated session. Test-preview sessions use browser `localStorage` only and cannot create Codex jobs. Assistant requests go to the FastAPI queue; the host-side Codex app-server returns a proposal, and only explicit user approval writes through the existing Work Hub API persistence layer.
 
 - Normal login selects the API repository.
 - “로그인 없이 입장” in test mode uses the browser-only test repository.

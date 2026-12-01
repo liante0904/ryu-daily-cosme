@@ -8,6 +8,7 @@ import { LoginScreen, WorkHubLoadingScreen } from './components/workhub/LoginScr
 import { WorkHubContent } from './components/workhub/WorkHubContent';
 import { WorkHubModalHost } from './components/workhub/WorkHubModalHost';
 import { WorkHubSidebar } from './components/workhub/WorkHubSidebar';
+import { WorkHubAssistant } from './components/workhub/WorkHubAssistant';
 import { useWorkHub } from './hooks/useWorkHub';
 import { useWorkHubNavigation } from './hooks/useWorkHubNavigation';
 import { createBlankWorkItem } from './workHubConfig';
@@ -219,6 +220,7 @@ function App() {
         onSave={handleSaveItem}
         onDelete={handleDeleteItem}
       />
+      {!token.startsWith('test-preview-') && <WorkHubAssistant token={token} onApplied={() => void reloadItems()} />}
     </div>
   );
 }
