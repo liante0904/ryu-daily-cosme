@@ -28,6 +28,8 @@ Tool route values currently used by `App.tsx`:
 - `mafia-tool`: original keyword tool. Preserve this implementation for its regular Thursday use.
 - `mafia-tool-new`: new Work Hub styled keyword tool.
 
+Work Hub view navigation records `{ area, category, view }` in `history.state`. Use `go()` or `chooseArea()` from `useWorkHubNavigation`; browser Back/Forward restores the corresponding screen without changing the public URL.
+
 ## Work Hub data boundaries
 
 | Responsibility | Entry point | Boundary |
