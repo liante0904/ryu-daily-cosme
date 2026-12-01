@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   createApiWorkHubRepository,
   WorkHubApiError,
@@ -8,7 +8,7 @@ import { migrateLegacyWorkHubItems } from '../services/migrateLegacyWorkHubItems
 import type { HubWorkItem } from '../types/workHub';
 import type { WorkHubSession } from '../api/workHubSession';
 import { createTestWorkHubRepository } from '../api/testWorkHubRepository';
-import { API_BASE_URL, createUuid } from '../utils';
+import { createUuid } from '../utils';
 
 /**
  * Manage Work Hub session authentication, legacy localStorage migration, and PostgreSQL CRUD.
@@ -27,59 +27,6 @@ export function useWorkHub() {
   const [syncError, setSyncError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [chatgptLoginEnabled, setChatgptLoginEnabled] = useState(false);
-  const chatgptPopup = useRef<Window | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE_URL}/ryu/workhub/auth/chatgpt/status`)
-      .then((response) => (response.ok ? response.json() : { enabled: false }))
-      .then((payload: { enabled?: boolean }) => {
-        if (active) setChatgptLoginEnabled(payload.enabled === true);
-      })
-      .catch(() => {
-        if (active) setChatgptLoginEnabled(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleChatgptMessage = (event: MessageEvent) => {
-      let apiOrigin = '';
-      try {
-        apiOrigin = new URL(API_BASE_URL).origin;
-      } catch {
-        return;
-      }
-      if (event.origin !== apiOrigin || event.source !== chatgptPopup.current) return;
-      const payload = event.data as { type?: string; token?: string; expires_at?: number; error?: string };
-      if (payload?.type !== 'workhub-chatgpt-login') return;
-      chatgptPopup.current?.close();
-      chatgptPopup.current = null;
-      if (!payload.token || typeof payload.expires_at !== 'number') {
-        setLoginError(payload.error || 'ChatGPT 로그인을 완료하지 못했습니다.');
-        return;
-      }
-      setLoginError('');
-      setItemsLoading(true);
-      setSession(writeStoredSession(payload.token, payload.expires_at));
-    };
-    window.addEventListener('message', handleChatgptMessage);
-    return () => window.removeEventListener('message', handleChatgptMessage);
-  }, []);
-
-  const startChatgptLogin = useCallback(() => {
-    if (!chatgptLoginEnabled) return;
-    setLoginError('');
-    chatgptPopup.current = window.open(
-      `${API_BASE_URL}/ryu/workhub/auth/chatgpt/start`,
-      'workhub-chatgpt-login',
-      'popup,width=520,height=720'
-    );
-    if (!chatgptPopup.current) setLoginError('팝업이 차단되었습니다. 이 사이트의 팝업을 허용해 주세요.');
-  }, [chatgptLoginEnabled]);
 
   const expireSession = useCallback((message = '세션이 만료되었습니다. 다시 로그인해 주세요.') => {
     clearStoredSession();
@@ -216,8 +163,6 @@ export function useWorkHub() {
     syncError,
     loginBusy,
     loginError,
-    chatgptLoginEnabled,
-    startChatgptLogin,
     testMode,
     login,
     enterTestMode,

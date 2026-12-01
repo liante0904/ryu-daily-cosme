@@ -21,8 +21,6 @@ function App() {
     syncError,
     loginBusy,
     loginError,
-    chatgptLoginEnabled,
-    startChatgptLogin,
     testMode,
     login,
     enterTestMode,
@@ -94,8 +92,6 @@ function App() {
         onSubmit={handleLogin}
         busy={loginBusy}
         error={loginError}
-        showChatgptLogin={chatgptLoginEnabled}
-        onChatgptLogin={startChatgptLogin}
         showTestEntry={testMode}
         onTestEntry={enterTestMode}
       />
