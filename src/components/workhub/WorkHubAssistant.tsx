@@ -91,7 +91,8 @@ export function WorkHubAssistant({ token, area, category, onApplied }: { token: 
     {open && <section className="codex-panel" aria-label="Codex 데이터 변경 요청">
       <header><div><Bot size={18} /><strong>업무 데이터 요청</strong></div><button onClick={() => setOpen(false)} aria-label="닫기"><X size={17} /></button></header>
       <p>요청 내용을 적으면 변경안을 만들어요. 데이터는 승인 전까지 저장되지 않습니다.</p>
-      <textarea value={command} onChange={(event) => setCommand(event.target.value)} placeholder="예: 블로그에 업체명 라라뷰티, 대행사 리뷰노트, 기한 12월 10일 추가해줘" maxLength={2000} />
+      <p className="codex-menu-hints"><b>메뉴 키워드</b> 체험단·리뷰 → 개인 &gt; 블로그 · 경제/주식 인스타 → 개인 &gt; 경제 인스타 · 일반 SNS 업로드 → 개인 &gt; SNS 캘린더 · 약속/병원 → 개인 &gt; 캘린더</p>
+      <textarea value={command} onChange={(event) => setCommand(event.target.value)} placeholder="예: 리뷰노트 체험단 라라뷰티를 추가해줘. 기한은 12월 10일이야." maxLength={2000} />
       <button className="codex-submit" disabled={busy || !command.trim()} onClick={() => void submit()}>
         {busy ? <LoaderCircle className="spin" size={16} /> : <Send size={15} />} 요청 보내기
       </button>
