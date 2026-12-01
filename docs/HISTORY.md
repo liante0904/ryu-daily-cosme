@@ -80,4 +80,5 @@
 - `test` 커밋 `8060235`에 포함해 사이트에서 갱신된 오류 안내를 확인했다. 실패 job의 승인 대기 변경은 수정된 API로 완료되어 Work Hub 목록에서 다시 확인됐다.
 - 화면 가장자리에 커졌던 요청 버튼을 오른쪽 아래 고정형 소형 버튼으로 조정했다.
 - test 커밋 `4b07ee3`에 반영해 Netlify에서 38px 높이 고정형 버튼 CSS를 확인했다.
+- 운영 승격: `test` 변경을 `main`에 fast-forward 병합해 `afacbc8`까지 푸시했다. `https://ryu-cosme.netlify.app/`의 HTML과 JS/CSS 자산이 모두 HTTP 200이며 운영 번들을 확인했다.
 
