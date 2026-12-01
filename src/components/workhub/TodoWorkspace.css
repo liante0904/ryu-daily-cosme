@@ -1,0 +1,15 @@
+.todo-workspace { background: var(--hub-card); border: 1px solid var(--hub-line); border-radius: 16px; padding: 16px; color: var(--hub-text); }
+.todo-scroll { overflow-x: auto; }
+.todo-table { width: 100%; border-collapse: collapse; min-width: 440px; }
+.todo-table th, .todo-table td { padding: 12px 8px; border-bottom: 1px solid var(--hub-line); text-align: left; }
+.todo-table th { font-size: 13px; color: var(--hub-muted); font-weight: 500; }
+.todo-table th:first-child, .todo-table td:first-child { width: 48px; text-align: center; }
+.todo-table th:last-child { width: 160px; }
+.todo-table input:not([type=checkbox]) { width: 100%; box-sizing: border-box; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 6px; padding: 8px; font: inherit; }
+.todo-table input:not([type=checkbox]):focus { outline: 2px solid var(--hub-purple); }
+.todo-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--hub-purple); }
+.todo-done input:not([type=checkbox]) { color: var(--hub-muted); }
+.todo-done input:not([type=date]):not([type=checkbox]) { text-decoration: line-through; }
+.todo-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.todo-actions span { font-size: 12px; color: var(--hub-muted); }
+.todo-error { display: block; color: #c14343; font-size: 12px; }
