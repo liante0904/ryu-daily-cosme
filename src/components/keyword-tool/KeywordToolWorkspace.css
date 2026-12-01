@@ -1,9 +1,31 @@
-.kt-shell .hub-main {
-  margin-left: 0;
-}
-
 .kt-topbar {
   gap: 18px;
+}
+
+.kt-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kt-layout-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--hub-line);
+  border-radius: 8px;
+  background: #fff;
+  color: #68697b;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kt-layout-toggle:hover {
+  border-color: #d6cff5;
+  color: var(--hub-purple);
 }
 
 .kt-back-button,
@@ -38,7 +60,12 @@
 }
 
 .kt-content {
-  max-width: 1440px;
+  max-width: 1180px;
+  transition: max-width 180ms ease;
+}
+
+.kt-content.kt-content-wide {
+  max-width: none;
 }
 
 .kt-content .welcome-row {
@@ -637,6 +664,31 @@
 
   .kt-topbar-tag {
     display: none;
+  }
+
+  .kt-back-button {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .kt-back-button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .kt-topbar-actions {
+    gap: 4px;
+  }
+
+  .kt-layout-toggle {
+    min-height: 30px;
+    padding: 0 7px;
+    font-size: 9px;
+  }
+
+  .kt-layout-toggle svg {
+    width: 12px;
+    height: 12px;
   }
 
   .kt-summary-grid {
