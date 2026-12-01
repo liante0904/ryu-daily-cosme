@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import type { HubPriority, HubStatus, HubWorkItem } from '../../api/workHubRepository';
+import type { HubPriority, HubStatus, HubWorkItem } from '../../types/workHub';
 
 export function StatusPill({ status }: { status: HubStatus }) {
   return <span className={`status-pill ${status.replace(' ', '')}`}>{status}</span>;

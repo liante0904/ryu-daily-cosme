@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import { createBlankWorkItem } from '../../workHubConfig';
 import './TodoWorkspace.css';
 

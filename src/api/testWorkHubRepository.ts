@@ -1,4 +1,4 @@
-import type { HubWorkItem, WorkHubRepository } from './workHubRepository';
+import type { HubWorkItem, WorkHubRepository } from '../types/workHub';
 
 const TEST_ITEMS_KEY = 'ryu-test-work-hub-items-v1';
 

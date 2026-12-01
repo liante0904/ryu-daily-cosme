@@ -1,5 +1,5 @@
 import { CircleHelp, Filter, FlaskConical, Plus, Search } from 'lucide-react';
-import type { HubArea, HubWorkItem } from '../../api/workHubRepository';
+import type { HubArea, HubWorkItem } from '../../types/workHub';
 import { calcAverageMetric, HUB_STATUSES } from '../../workHubConfig';
 import { EmptyState, PriorityLabel, StatusPill } from './WorkHubBadges';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import { BLOG_REVIEW_AGENCIES, BLOG_REVIEW_CATEGORIES } from './blogReviewConfig';
 
 type BlogReviewModalProps = {

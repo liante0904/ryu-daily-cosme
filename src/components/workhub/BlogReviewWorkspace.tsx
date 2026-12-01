@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ExternalLink, Plus, Search } from 'lucide-react';
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import { LEGACY_BLOG_CATEGORY } from './blogReviewConfig';
 import './BlogReviewWorkspace.css';
 

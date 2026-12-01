@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { HubArea, HubWorkItem } from '../api/workHubRepository';
+import type { HubArea, HubWorkItem } from '../types/workHub';
 import { LEGACY_BLOG_CATEGORY } from '../components/workhub/blogReviewConfig';
 
 export function useWorkHubNavigation(items: HubWorkItem[]) {
