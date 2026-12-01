@@ -27,9 +27,10 @@ async function assistantRequest(token: string, path: string, method = 'GET', bod
   return payload;
 }
 
-export function WorkHubAssistant({ token, onApplied }: { token: string; onApplied: () => void }) {
+export function WorkHubAssistant({ token, area, category, onApplied }: { token: string; area: string; category: string; onApplied: () => void }) {
   const [open, setOpen] = useState(false);
   const [command, setCommand] = useState('');
+  const [lastCommand, setLastCommand] = useState('');
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,8 +46,24 @@ export function WorkHubAssistant({ token, onApplied }: { token: string; onApplie
   const submit = async () => {
     if (!command.trim()) return;
     setBusy(true); setError('');
-    try { setJob(await assistantRequest(token, '/jobs', 'POST', { command: command.trim() })); setCommand(''); }
+    try {
+      const trimmed = command.trim();
+      const contextualCommand = `현재 화면: 영역=${area}, 분류=${category}\n사용자 요청: ${trimmed}`;
+      setJob(await assistantRequest(token, '/jobs', 'POST', { command: contextualCommand }));
+      setLastCommand(trimmed);
+      setCommand('');
+    }
     catch (reason) { setError((reason as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  const retry = async () => {
+    if (!lastCommand) return;
+    setBusy(true); setError('');
+    try {
+      const contextualCommand = `현재 화면: 영역=${area}, 분류=${category}\n사용자 요청: ${lastCommand}`;
+      setJob(await assistantRequest(token, '/jobs', 'POST', { command: contextualCommand }));
+    } catch (reason) { setError((reason as Error).message); }
     finally { setBusy(false); }
   };
 
@@ -90,8 +107,8 @@ export function WorkHubAssistant({ token, onApplied }: { token: string; onApplie
         {job.status === 'needs_input' && <p>{proposal?.question || '요청을 더 구체적으로 적어주세요.'}</p>}
         {job.status === 'completed' && <p className="success">변경사항을 저장했어요.</p>}
         {job.status === 'rejected' && <p>변경안을 거절했어요.</p>}
-        {job.status === 'failed' && <p>{job.error || '변경안을 만들지 못했어요.'}</p>}
-        {job.status === 'expired' && <p>요청 시간이 만료됐어요. 다시 요청해 주세요.</p>}
+        {job.status === 'failed' && <><p>{job.error || '변경안을 만들지 못했어요.'}</p><button className="codex-retry" disabled={busy || !lastCommand} onClick={() => void retry()}>같은 내용 다시 시도</button></>}
+        {job.status === 'expired' && <><p>요청 시간이 만료됐어요. 다시 요청해 주세요.</p><button className="codex-retry" disabled={busy || !lastCommand} onClick={() => void retry()}>같은 내용 다시 시도</button></>}
       </div>}
       {error && <p className="codex-error">{error}</p>}
     </section>}

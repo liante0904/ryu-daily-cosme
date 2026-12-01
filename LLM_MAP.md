@@ -79,7 +79,7 @@ The old and new screens share the keyword list stored under `mafia-keywords`. Ke
 
 `App` → `useWorkHub` → API or test repository → `HubWorkItem[]` → navigation/view components.
 
-The floating Codex assistant is available only with an API-authenticated session. Test-preview sessions use browser `localStorage` only and cannot create Codex jobs. Assistant requests go to the FastAPI queue; the host-side Codex app-server returns a proposal, and only explicit user approval writes through the existing Work Hub API persistence layer.
+The floating Codex assistant is available only with an API-authenticated session. It passes the currently selected Work Hub area/category as context. Test-preview sessions use browser `localStorage` only and cannot create Codex jobs. Assistant requests go to the FastAPI queue; the host-side Codex app-server returns a proposal, and only explicit user approval writes through the existing Work Hub API persistence layer. Incomplete create proposals should become a clarifying question rather than a failed job.
 
 - Normal login selects the API repository.
 - “로그인 없이 입장” in test mode uses the browser-only test repository.

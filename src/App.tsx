@@ -220,7 +220,7 @@ function App() {
         onSave={handleSaveItem}
         onDelete={handleDeleteItem}
       />
-      {!token.startsWith('test-preview-') && <WorkHubAssistant token={token} onApplied={() => void reloadItems()} />}
+      {!token.startsWith('test-preview-') && <WorkHubAssistant token={token} area={area} category={category} onApplied={() => void reloadItems()} />}
     </div>
   );
 }

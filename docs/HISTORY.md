@@ -71,4 +71,5 @@
 - 업무 허브에 자연어 요청 패널과 Codex 변경 제안의 전후 비교/승인 UI를 추가했다. 저장은 백엔드 제안 승인 후에만 진행한다.
 - API 인증이 있는 Work Hub 세션에서만 패널을 표시한다. 테스트 미리보기 로그인과 localStorage 데이터는 backend assistant와 연결하지 않는다.
 - `test` 커밋 `36dba9c`를 푸시하고 `https://test--ryu-cosme.netlify.app/`에서 페이지 및 배포 번들의 UI 포함을 확인했다. lint, TypeScript 검사, Vite build 통과.
+- Codex 요청에 현재 보고 있는 영역·분류를 포함하고, 실패한 요청을 같은 내용으로 다시 시도하는 동작을 추가했다.
 
