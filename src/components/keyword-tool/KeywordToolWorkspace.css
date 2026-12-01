@@ -454,9 +454,33 @@
 .kt-file-list {
   display: grid;
   gap: 7px;
-  margin: 0 18px;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.kt-file-list-scroll {
+  max-height: 380px;
+  margin: 0 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.kt-file-list-sentinel,
+.kt-file-list-count {
+  color: #9999a8;
+  font-size: 9px;
+  text-align: center;
+}
+
+.kt-file-list-sentinel {
+  padding: 13px 8px 8px;
+}
+
+.kt-file-list-count {
+  margin: 7px 0 0;
 }
 
 .kt-file-list li {
@@ -648,6 +672,10 @@
 
   .kt-workspace-grid {
     grid-template-columns: 1fr;
+  }
+
+  .kt-file-list-scroll {
+    max-height: 320px;
   }
 }
 

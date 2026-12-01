@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, RefreshCw, Server } from 'lucide-react';
 import { GenerationProgress } from '../GenerationProgress';
 import type { ServerCsvFile, ServerProgress } from '../../types';
 import type { ApiResult } from '../../types';
+
+const INITIAL_VISIBLE_FILES = 8;
+const FILES_PER_PAGE = 8;
 
 type KeywordServerPanelProps = {
   files: ServerCsvFile[];
@@ -28,7 +31,29 @@ export function KeywordServerPanel({
   onDownload,
 }: KeywordServerPanelProps) {
   const [downloading, setDownloading] = useState('');
+  const [visibleFileCount, setVisibleFileCount] = useState(INITIAL_VISIBLE_FILES);
+  const fileListRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const visibleFiles = files.slice(0, visibleFileCount);
+  const hasMoreFiles = visibleFiles.length < files.length;
   const isRunning = isLoading || progress.status === 'running' || progress.status === 'cancelling';
+
+  useEffect(() => {
+    const root = fileListRef.current;
+    const sentinel = loadMoreRef.current;
+    if (!root || !sentinel || !hasMoreFiles || !('IntersectionObserver' in window)) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisibleFileCount((count) => Math.min(count + FILES_PER_PAGE, files.length));
+        }
+      },
+      { root, rootMargin: '80px 0px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [files.length, hasMoreFiles, visibleFiles.length]);
 
   const download = async (filename: string) => {
     setDownloading(filename);
@@ -71,20 +96,30 @@ export function KeywordServerPanel({
         <span>생성 후에도 다시 내려받을 수 있어요.</span>
       </div>
       {files.length ? (
-        <ul className="kt-file-list">
-          {files.map((file) => (
-            <li key={file.filename}>
-              <span className="kt-file-icon"><Download size={15} /></span>
-              <div className="kt-file-info">
-                <strong>{file.filename}</strong>
-                <small>{new Date(file.created_at * 1000).toLocaleString('ko-KR')}</small>
-              </div>
-              <button onClick={() => void download(file.filename)} disabled={Boolean(downloading)}>
-                {downloading === file.filename ? '받는 중…' : '다운로드'}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="kt-file-list-scroll" ref={fileListRef} role="region" aria-label="다운로드 파일 목록" tabIndex={0}>
+          <ul className="kt-file-list">
+            {visibleFiles.map((file) => (
+              <li key={file.filename}>
+                <span className="kt-file-icon"><Download size={15} /></span>
+                <div className="kt-file-info">
+                  <strong>{file.filename}</strong>
+                  <small>{new Date(file.created_at * 1000).toLocaleString('ko-KR')}</small>
+                </div>
+                <button onClick={() => void download(file.filename)} disabled={Boolean(downloading)}>
+                  {downloading === file.filename ? '받는 중…' : '다운로드'}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {hasMoreFiles && (
+            <div className="kt-file-list-sentinel" ref={loadMoreRef} role="status">
+              스크롤하면 파일 {Math.min(FILES_PER_PAGE, files.length - visibleFiles.length)}개를 더 불러옵니다.
+            </div>
+          )}
+          <p className="kt-file-list-count" aria-live="polite">
+            {visibleFiles.length}개 표시 중 · 전체 {files.length}개
+          </p>
+        </div>
       ) : (
         <p className="kt-no-files">아직 저장된 CSV 파일이 없습니다.</p>
       )}
