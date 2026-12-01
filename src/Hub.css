@@ -1410,6 +1410,23 @@ td {
   background: #f7f6fb;
   border-color: #c9c5d8;
   }
+
+.chatgpt-login-btn {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  border: 1px solid var(--line, #d9dce3);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #252733);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.chatgpt-login-btn:hover {
+  border-color: var(--accent, #6f56d9);
+}
 .test-login-screen {
   grid-template-columns: minmax(0,420px) auto;
   justify-content: center;

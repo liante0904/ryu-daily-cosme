@@ -41,6 +41,7 @@ Work Hub view navigation records `{ area, category, view }` in `history.state`. 
 | Legacy local data parsing | `src/storage/legacyWorkHubStorage.ts` | Reads and normalizes the old Work Hub localStorage payload. |
 | One-time legacy import | `src/services/migrateLegacyWorkHubItems.ts` | Copies missing IDs to the selected repository and marks the import complete. |
 | Auth, repository selection, loading and CRUD state | `src/hooks/useWorkHub.ts` | Orchestrates the boundaries above for React screens. |
+| Login screen and optional ChatGPT popup handoff | `src/components/workhub/LoginScreen.tsx`, `src/hooks/useWorkHub.ts` | Shows ChatGPT login only when backend status is enabled; validates popup origin/source before saving the app session. |
 | Work item normalization | `src/domain/workHubItem.ts` | Converts partial persisted records to the current model. |
 | Categories, statuses, blank items and metrics | `src/workHubConfig.ts` | Work Hub configuration and small domain helpers. |
 

@@ -11,6 +11,8 @@ type LoginScreenProps = {
   error: string;
   showTestEntry?: boolean;
   onTestEntry?: () => void;
+  showChatgptLogin?: boolean;
+  onChatgptLogin?: () => void;
 };
 
 export function LoginScreen({
@@ -23,6 +25,8 @@ export function LoginScreen({
   error,
   showTestEntry = false,
   onTestEntry,
+  showChatgptLogin = false,
+  onChatgptLogin,
 }: LoginScreenProps) {
   return (
     <main className={showTestEntry ? 'login-screen test-login-screen' : 'login-screen'}>
@@ -81,6 +85,11 @@ export function LoginScreen({
             </button>
           )}
         </form>
+        {showChatgptLogin && (
+          <button className="chatgpt-login-btn" type="button" onClick={onChatgptLogin}>
+            ChatGPT로 로그인
+          </button>
+        )}
         <small className="login-footnote">
           {showTestEntry ? '테스트 항목은 이 브라우저에만 저장됩니다.' : '로그인 세션은 이 브라우저 탭에서만 유지됩니다.'}
         </small>
