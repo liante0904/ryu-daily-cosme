@@ -4,7 +4,7 @@
 .todo-table th, .todo-table td { padding: 12px 8px; border-bottom: 1px solid var(--hub-line); text-align: left; }
 .todo-table th { font-size: 13px; color: var(--hub-muted); font-weight: 500; }
 .todo-table th:first-child, .todo-table td:first-child { width: 48px; text-align: center; }
-.todo-table th:last-child { width: 160px; }
+.todo-table th:nth-child(2) { width: 160px; }
 .todo-table input:not([type=checkbox]) { width: 100%; box-sizing: border-box; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 6px; padding: 8px; font: inherit; }
 .todo-table input:not([type=checkbox]):focus { outline: 2px solid var(--hub-purple); }
 .todo-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--hub-purple); }
