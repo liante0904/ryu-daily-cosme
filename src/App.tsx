@@ -109,7 +109,29 @@ function App() {
     );
   }
   if (view === 'mafia-tool-new') {
-    return <KeywordToolWorkspace onBack={() => go('대시보드')} />;
+    return (
+      <div className="hub-shell">
+        <WorkHubSidebar
+          area={area}
+          category={category}
+          view={view}
+          mobileNav={mobileNav}
+          onCloseMobileNav={() => setMobileNav(false)}
+          onChooseArea={chooseArea}
+          onGo={go}
+          onSelectPersonalCategory={(nextCategory) => go('목록', nextCategory, '개인')}
+          onSelectCompanyCategory={(nextCategory) => go('목록', nextCategory, '회사')}
+          onNewPersonalItem={() => {
+            changeArea('개인');
+            setModal(createBlankWorkItem('개인', category));
+          }}
+        />
+        <KeywordToolWorkspace
+          onBack={() => go('대시보드')}
+          onOpenMobileNav={() => setMobileNav(true)}
+        />
+      </div>
+    );
   }
 
   return (

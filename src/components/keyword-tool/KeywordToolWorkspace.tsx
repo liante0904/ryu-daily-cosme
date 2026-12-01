@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, FileSpreadsheet, Search, Sparkles } from 'lucide-react';
+import { ArrowLeft, FileSpreadsheet, Maximize2, Menu, Minimize2, Search, Sparkles } from 'lucide-react';
 import { KeywordEntryPanel } from './KeywordEntryPanel';
 import { KeywordListPanel } from './KeywordListPanel';
 import { KeywordServerPanel } from './KeywordServerPanel';
@@ -7,9 +7,9 @@ import { useKeywords } from '../../hooks/useKeywords';
 import { adjustHeight } from '../../utils';
 import './KeywordToolWorkspace.css';
 
-type KeywordToolWorkspaceProps = { onBack: () => void };
+type KeywordToolWorkspaceProps = { onBack: () => void; onOpenMobileNav: () => void };
 
-export function KeywordToolWorkspace({ onBack }: KeywordToolWorkspaceProps) {
+export function KeywordToolWorkspace({ onBack, onOpenMobileNav }: KeywordToolWorkspaceProps) {
   const {
     keywords,
     setKeywords,
@@ -30,6 +30,7 @@ export function KeywordToolWorkspace({ onBack }: KeywordToolWorkspaceProps) {
     cancelServerGeneration,
   } = useKeywords();
   const [isBulkMode, setIsBulkMode] = useState(false);
+  const [isWideMode, setIsWideMode] = useState(false);
   const [singleInput, setSingleInput] = useState('');
   const [bulkInput, setBulkInput] = useState('');
   const singleRef = useRef<HTMLTextAreaElement>(null);
@@ -72,17 +73,29 @@ export function KeywordToolWorkspace({ onBack }: KeywordToolWorkspaceProps) {
       serverProgress.status === 'unknown');
 
   return (
-    <div className="hub-shell kt-shell">
-      <main className="hub-main">
+    <main className="hub-main">
         <header className="hub-topbar kt-topbar">
+          <button className="mobile-menu kt-mobile-menu" onClick={onOpenMobileNav} aria-label="메뉴 열기">
+            <Menu size={18} />
+          </button>
           <button className="kt-back-button" onClick={onBack}>
             <ArrowLeft size={16} /> 업무 허브
           </button>
           <div className="breadcrumbs">회사 <span>/</span> 키워드 도구(신규)</div>
-          <span className="kt-topbar-tag"><Sparkles size={14} /> 새 화면</span>
+          <div className="kt-topbar-actions">
+            <button
+              className="kt-layout-toggle"
+              onClick={() => setIsWideMode((wide) => !wide)}
+              aria-pressed={isWideMode}
+            >
+              {isWideMode ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              {isWideMode ? '일반 모드' : '와이드 모드'}
+            </button>
+            <span className="kt-topbar-tag"><Sparkles size={14} /> 새 화면</span>
+          </div>
         </header>
 
-        <section className="hub-content kt-content">
+        <section className={`hub-content kt-content ${isWideMode ? 'kt-content-wide' : ''}`}>
           <div className="welcome-row">
             <div>
               <div className="eyebrow">KEYWORD WORKSPACE</div>
@@ -148,6 +161,5 @@ export function KeywordToolWorkspace({ onBack }: KeywordToolWorkspaceProps) {
           </footer>
         </section>
       </main>
-    </div>
   );
 }
