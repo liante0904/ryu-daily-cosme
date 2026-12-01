@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarDays, LogOut } from 'lucide-react';
 import { LegacyMafiaApp } from './LegacyMafiaApp';
@@ -32,7 +32,6 @@ function App() {
   const navigation = useWorkHubNavigation(items);
   const {
     area,
-    setArea,
     category,
     view,
     query,
@@ -43,12 +42,19 @@ function App() {
     setMobileNav,
     filteredItems,
     chooseArea,
+    changeArea,
     go,
   } = navigation;
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [modal, setModal] = useState<HubWorkItem | null>(null);
+
+  useEffect(() => {
+    const closeModalOnHistoryNavigation = () => setModal(null);
+    window.addEventListener('popstate', closeModalOnHistoryNavigation);
+    return () => window.removeEventListener('popstate', closeModalOnHistoryNavigation);
+  }, []);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,15 +123,13 @@ function App() {
         onChooseArea={chooseArea}
         onGo={go}
         onSelectPersonalCategory={(nextCategory) => {
-          setArea('개인');
-          go('목록', nextCategory);
+          go('목록', nextCategory, '개인');
         }}
         onSelectCompanyCategory={(nextCategory) => {
-          setArea('회사');
-          go('목록', nextCategory);
+          go('목록', nextCategory, '회사');
         }}
         onNewPersonalItem={() => {
-          setArea('개인');
+          changeArea('개인');
           setModal(createBlankWorkItem('개인', category));
         }}
       />
@@ -176,8 +180,7 @@ function App() {
             go('전체 업무');
           }}
           onOpenCategory={(nextArea: HubArea, nextCategory: string) => {
-            setArea(nextArea);
-            go('목록', nextCategory);
+            go('목록', nextCategory, nextArea);
           }}
           onStatusChange={(item, status) => {
             void saveItem({ ...item, status, updated: new Date().toISOString() }).catch(
