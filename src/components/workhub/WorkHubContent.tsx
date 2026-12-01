@@ -1,5 +1,6 @@
 import { CircleHelp, Plus } from 'lucide-react';
 import type { HubArea, HubWorkItem } from '../../api/workHubRepository';
+import { TodoWorkspace } from './TodoWorkspace';
 import { WorkHubDashboard } from './WorkHubDashboard';
 import { WorkHubCalendar } from './WorkHubCalendar';
 import { EconomicInstagramWorkspace } from './EconomicInstagramWorkspace';
@@ -48,6 +49,7 @@ export function WorkHubContent({
   onOpenCategory,
   onStatusChange,
 }: WorkHubContentProps) {
+  const isTodo = view === '목록' && area === '개인' && category === '해야 할 일';
   const isCalendar =
     view === '목록' && area === '개인' && (category === '캘린더' || category === 'SNS 캘린더');
   const isEconomicInstagram = view === '목록' && area === '개인' && category === '경제 인스타';
@@ -77,7 +79,7 @@ export function WorkHubContent({
                 : '업무와 기록을 한곳에서 정리하고 바로 업데이트하세요.'}
           </p>
         </div>
-        {!isCalendar && !isEconomicInstagram && !isBlogWorkspace && (
+        {!isTodo && !isCalendar && !isEconomicInstagram && !isBlogWorkspace && (
           <button className="primary-btn" onClick={onAddNew}>
             <Plus size={17} /> 새 항목
           </button>
@@ -92,6 +94,8 @@ export function WorkHubContent({
           onOpenAllTasks={onOpenAllTasks}
           onOpenCategory={onOpenCategory}
         />
+      ) : isTodo ? (
+        <TodoWorkspace items={items} onSave={onSave} />
       ) : isCalendar ? (
         <WorkHubCalendar
           category={category as '캘린더' | 'SNS 캘린더'}
