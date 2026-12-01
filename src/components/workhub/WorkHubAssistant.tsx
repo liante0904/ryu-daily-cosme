@@ -18,12 +18,17 @@ const label: Record<string, string> = {
 };
 
 async function assistantRequest(token: string, path: string, method = 'GET', body?: unknown) {
-  const response = await fetch(`${API_BASE_URL}/ryu/workhub/assistant${path}`, {
-    method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const payload = response.status === 204 ? null : await response.json();
-  if (!response.ok) throw new Error(payload?.detail || `요청 실패 (${response.status})`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/ryu/workhub/assistant${path}`, {
+      method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw new Error('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
+  const payload = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.detail || `요청이 처리되지 않았어요 (${response.status}). 다시 시도해 주세요.`);
   return payload;
 }
 
