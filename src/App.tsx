@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarDays, LogOut } from 'lucide-react';
 import { LegacyMafiaApp } from './LegacyMafiaApp';
-import type { HubArea, HubWorkItem } from './api/workHubRepository';
+import { KeywordToolWorkspace } from './components/keyword-tool/KeywordToolWorkspace';
+import type { HubArea, HubWorkItem } from './types/workHub';
 import { LoginScreen, WorkHubLoadingScreen } from './components/workhub/LoginScreen';
 import { WorkHubContent } from './components/workhub/WorkHubContent';
 import { WorkHubModalHost } from './components/workhub/WorkHubModalHost';
@@ -100,6 +101,9 @@ function App() {
         <LegacyMafiaApp />
       </>
     );
+  }
+  if (view === 'mafia-tool-new') {
+    return <KeywordToolWorkspace onBack={() => go('대시보드')} />;
   }
 
   return (
