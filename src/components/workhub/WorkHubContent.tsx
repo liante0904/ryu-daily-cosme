@@ -1,5 +1,5 @@
 import { CircleHelp, Plus } from 'lucide-react';
-import type { HubArea, HubWorkItem } from '../../api/workHubRepository';
+import type { HubArea, HubWorkItem } from '../../types/workHub';
 import { TodoWorkspace } from './TodoWorkspace';
 import { WorkHubDashboard } from './WorkHubDashboard';
 import { WorkHubCalendar } from './WorkHubCalendar';

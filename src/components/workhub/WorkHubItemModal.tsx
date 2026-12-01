@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import type { HubArea, HubWorkItem } from '../../api/workHubRepository';
+import type { HubArea, HubWorkItem } from '../../types/workHub';
 import { HUB_CATEGORIES, HUB_PRIORITIES, HUB_STATUSES } from '../../workHubConfig';
 import { MarketingFieldsSection } from './MarketingFieldsSection';
 

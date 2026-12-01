@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Plus } from 'lucide-react';
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import './WorkHubCalendar.css';
 
 type WorkHubCalendarProps = {

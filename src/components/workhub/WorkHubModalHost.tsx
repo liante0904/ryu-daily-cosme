@@ -1,4 +1,4 @@
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import { BlogReviewModal } from './BlogReviewModal';
 import { WorkHubItemModal } from './WorkHubItemModal';
 

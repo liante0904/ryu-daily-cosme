@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, CalendarDays, CircleHelp, FlaskConical, ListTodo, Sparkles } from 'lucide-react';
-import type { HubArea, HubStatus, HubWorkItem } from '../../api/workHubRepository';
+import type { HubArea, HubStatus, HubWorkItem } from '../../types/workHub';
 import { getIsoDateInDays, getTodayIsoDate } from '../../workHubConfig';
 import { EmptyState, WorkRow } from './WorkHubBadges';
 

@@ -10,7 +10,7 @@ import {
   Share2,
   Sparkles,
 } from 'lucide-react';
-import type { HubArea } from '../../api/workHubRepository';
+import type { HubArea } from '../../types/workHub';
 import { HUB_CATEGORIES } from '../../workHubConfig';
 
 type WorkHubSidebarProps = {
@@ -107,8 +107,11 @@ export function WorkHubSidebar({
         >
           <span className="nav-dot" /> mafia
         </button>
-        <button className="nav-item" onClick={() => onGo('mafia-tool')}>
-          <ArrowDownUp size={15} /> 키워드 도구
+        <button className={`nav-item ${view === 'mafia-tool-new' ? 'active' : ''}`} onClick={() => onGo('mafia-tool-new')}>
+          <Sparkles size={15} /> 키워드 도구(신규)
+        </button>
+        <button className={`nav-item ${view === 'mafia-tool' ? 'active' : ''}`} onClick={() => onGo('mafia-tool')}>
+          <ArrowDownUp size={15} /> 키워드 도구(기존)
         </button>
 
         <div className="sidebar-bottom">

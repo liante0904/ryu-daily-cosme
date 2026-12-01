@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarDays, ListTodo } from 'lucide-react';
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import { WorkHubCalendar } from './WorkHubCalendar';
 import { WorkHubTableView } from './WorkHubTableView';
 import './EconomicInstagramWorkspace.css';

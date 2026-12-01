@@ -1,4 +1,4 @@
-import type { HubArea, HubPriority, HubStatus, HubWorkItem } from './api/workHubRepository';
+import type { HubArea, HubPriority, HubStatus, HubWorkItem } from './types/workHub';
 import { createUuid } from './utils';
 
 export const HUB_CATEGORIES: Record<HubArea, string[]> = {

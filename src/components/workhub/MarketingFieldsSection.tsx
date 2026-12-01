@@ -1,5 +1,5 @@
 import { CircleHelp } from 'lucide-react';
-import type { HubWorkItem } from '../../api/workHubRepository';
+import type { HubWorkItem } from '../../types/workHub';
 import { HUB_SETUP_OPTIONS } from '../../workHubConfig';
 
 type MarketingFieldsSectionProps = {

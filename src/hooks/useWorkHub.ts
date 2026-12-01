@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  clearStoredSession,
   createApiWorkHubRepository,
-  LEGACY_IMPORT_KEY,
-  LEGACY_ITEMS_KEY,
-  readLegacyWorkHubItems,
-  readStoredSession,
   WorkHubApiError,
-  writeStoredSession,
 } from '../api/workHubRepository';
-import type { HubWorkItem, WorkHubSession } from '../api/workHubRepository';
+import { clearStoredSession, readStoredSession, writeStoredSession } from '../api/workHubSession';
+import { migrateLegacyWorkHubItems } from '../services/migrateLegacyWorkHubItems';
+import type { HubWorkItem } from '../types/workHub';
+import type { WorkHubSession } from '../api/workHubSession';
 import { createTestWorkHubRepository } from '../api/testWorkHubRepository';
 import { createUuid } from '../utils';
 
@@ -45,20 +42,7 @@ export function useWorkHub() {
       setSyncError('');
       try {
         let remoteItems = await repository.list(accessToken);
-        if (!testMode && localStorage.getItem(LEGACY_IMPORT_KEY) !== '1') {
-          const localItems = readLegacyWorkHubItems();
-          const existingIds = new Set(remoteItems.map((item) => item.id));
-          let importedAny = false;
-          for (const localItem of localItems) {
-            if (existingIds.has(localItem.id)) continue;
-            await repository.save(accessToken, localItem);
-            existingIds.add(localItem.id);
-            importedAny = true;
-          }
-          localStorage.removeItem(LEGACY_ITEMS_KEY);
-          localStorage.setItem(LEGACY_IMPORT_KEY, '1');
-          if (importedAny) remoteItems = await repository.list(accessToken);
-        }
+        if (!testMode) remoteItems = await migrateLegacyWorkHubItems(repository, accessToken, remoteItems);
         setItems(remoteItems);
       } catch (error) {
         if (error instanceof WorkHubApiError && error.status === 401) {
