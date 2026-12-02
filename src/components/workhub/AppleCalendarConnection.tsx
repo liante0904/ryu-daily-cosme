@@ -125,7 +125,7 @@ export function AppleCalendarConnection({
     try {
       const result = await appleRequest<Connection>(apiToken, '/calendar', 'PUT', { calendar_id: calendarId });
       setConnection((current) => ({ ...current, ...result, connected: true }));
-      setMessage(`Apple의 “${result.calendar_name}” 달력을 선택했어요.`);
+      setMessage(`사이트에서 새로 만든 SNS 일정을 저장할 “${result.calendar_name}” 달력을 선택했어요. Apple 일정은 모든 달력에서 가져옵니다.`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Apple 달력을 선택하지 못했어요.'); }
     finally { setBusy(false); }
   };
@@ -134,29 +134,30 @@ export function AppleCalendarConnection({
     if (!apiToken || !connection?.calendar_id) return;
     const firstImport = !connection.initial_import_completed;
     const question = firstImport
-      ? `처음 연결이에요. Apple 캘린더 “${connection.calendar_name}”의 일정을 사이트로 가져올까요? 이미 이 사이트에서 Apple로 보낸 일정은 중복으로 가져오지 않아요.`
-      : `사이트의 SNS 일정 ${schedules.length}개와 Apple 캘린더 “${connection.calendar_name}”의 추가·수정 일정을 서로 반영할까요?`;
+      ? `처음 연결이에요. Apple의 모든 캘린더 일정을 사이트로 가져올까요? 이미 사이트에서 Apple로 보낸 일정은 중복으로 가져오지 않아요.`
+      : `사이트의 SNS 일정 ${schedules.length}개와 Apple의 모든 캘린더에 있는 일정의 추가·수정을 서로 반영할까요? 사이트에서 새로 만든 일정은 “${connection.calendar_name}”에 저장해요.`;
     if (!window.confirm(question)) return;
     setBusy(true); setError(''); setMessage('');
     try {
       const result = await appleRequest<{
         mode?: 'initial_import'; created: number; updated: number;
-        imported?: Array<HubWorkItem & { apple_uid?: string }>;
-        items?: Array<HubWorkItem & { apple_uid?: string }>;
+        imported?: Array<HubWorkItem & { apple_uid?: string; apple_calendar_id?: string }>;
+        items?: Array<HubWorkItem & { apple_uid?: string; apple_calendar_id?: string }>;
       }>(apiToken, '/sync', 'POST', {
-        items: schedules.map(({ id, area, category, title, due, status, memo, link, channel }) => ({
-          id, area, category, title, due, status, memo, link, channel,
+        items: schedules.map(({ id, area, category, title, due, status, memo, link, channel, updated }) => ({
+          id, area, category, title, due, status, memo, link, channel, updated,
         })),
       });
       const incoming = result.imported ?? result.items ?? [];
       for (const incomingItem of incoming) {
-        const item = { ...incomingItem } as HubWorkItem & { apple_uid?: string };
+        const item = { ...incomingItem } as HubWorkItem & { apple_uid?: string; apple_calendar_id?: string };
         delete item.apple_uid;
+        delete item.apple_calendar_id;
         await onSave(item);
       }
       if (result.mode === 'initial_import') {
         setConnection((current) => current ? { ...current, initial_import_completed: true } : current);
-        setMessage(`첫 가져오기 완료: Apple 일정 ${incoming.length}개를 사이트에 저장했어요.`);
+        setMessage(`전체 달력 첫 가져오기 완료: Apple 일정 ${incoming.length}개를 사이트에 저장했어요.`);
       } else {
         setMessage(`양방향 동기화 완료: Apple에서 가져오거나 갱신한 일정 ${incoming.length}개, Apple에 새로 만든 일정 ${result.created}개, 수정한 일정 ${result.updated}개`);
       }
@@ -193,16 +194,16 @@ export function AppleCalendarConnection({
           )}
         </div>
       ) : apiToken ? <>
-        <p className="apple-sns-privacy">Apple ID와 앱 전용 암호는 백엔드 환경설정에서 읽어요. 프런트에 입력하거나 브라우저에 저장하지 않습니다. 첫 동기화는 Apple 일정을 가져오고, 그다음부터 추가·수정을 양쪽에 반영해요. 사이트에서는 날짜만 보이며 삭제와 반복 일정은 자동 반영하지 않아요.</p>
+        <p className="apple-sns-privacy">Apple ID와 앱 전용 암호는 백엔드에서 읽어요. 첫 동기화는 모든 Apple 달력의 일정을 사이트로 가져오고, 이후에는 추가·수정을 양방향 반영해요. 가져온 일정은 원래 달력에 반영하고, 사이트에서 새로 만든 일정은 아래에서 지정한 달력에 저장해요. 삭제·반복 일정은 자동 반영하지 않습니다.</p>
         {connection?.credentials_configured && <button type="button" className="apple-sns-sync" onClick={() => void connectConfiguredApple()} disabled={busy}>
           {busy ? <LoaderCircle className="spin" size={14} /> : <Link2 size={14} />}
           {connection.connected ? '백엔드 Apple 계정으로 다시 연결' : '백엔드 Apple 계정 연결'}
         </button>}
         {connection && !connection.credentials_configured && <p className="apple-sns-error">백엔드 secrets.json에 Apple 계정 변수를 설정해야 연결할 수 있어요.</p>}
         {connection?.connected && calendars.length > 0 && <div className="apple-sns-calendar-select">
-          <label>동기화할 Apple 달력
+          <label>사이트 새 일정을 저장할 Apple 달력
             <select value={connection.calendar_id || ''} onChange={(event) => void chooseCalendar(event.target.value)} disabled={busy}>
-              <option value="">Apple 캘린더 선택</option>
+              <option value="">저장할 Apple 캘린더 선택</option>
               {calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
             </select>
           </label>
