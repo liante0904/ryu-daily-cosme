@@ -113,7 +113,7 @@ export function AppleCalendarConnection({
       const result = await appleRequest<Connection & { calendars: CalendarOption[] }>(apiToken, '/connect/configured', 'POST');
       setConnection(result);
       setCalendars(result.calendars);
-      setMessage('백엔드에 설정된 Apple 계정으로 연결했어요. 아래에서 동기화할 달력을 선택해 주세요.');
+      setMessage('Apple 계정 연결 완료. 먼저 모든 달력을 가져온 뒤, 양방향 동기화용 저장 달력을 선택하면 돼요.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Apple 캘린더 연결에 실패했어요.');
     } finally { setBusy(false); }
@@ -131,7 +131,11 @@ export function AppleCalendarConnection({
   };
 
   const syncSchedules = async () => {
-    if (!apiToken || !connection?.calendar_id) return;
+    if (!apiToken || (!connection?.initial_import_completed && !connection?.connected)) return;
+    if (connection.initial_import_completed && !connection.calendar_id) {
+      setError('양방향 동기화를 위해 새 사이트 일정을 저장할 Apple 달력을 먼저 선택해 주세요.');
+      return;
+    }
     const firstImport = !connection.initial_import_completed;
     const question = firstImport
       ? `처음 연결이에요. Apple의 모든 캘린더 일정을 사이트로 가져올까요? 이미 사이트에서 Apple로 보낸 일정은 중복으로 가져오지 않아요.`
@@ -194,7 +198,7 @@ export function AppleCalendarConnection({
           )}
         </div>
       ) : apiToken ? <>
-        <p className="apple-sns-privacy">Apple ID와 앱 전용 암호는 백엔드에서 읽어요. 첫 동기화는 모든 Apple 달력의 일정을 사이트로 가져오고, 이후에는 추가·수정을 양방향 반영해요. 가져온 일정은 원래 달력에 반영하고, 사이트에서 새로 만든 일정은 아래에서 지정한 달력에 저장해요. 삭제·반복 일정은 자동 반영하지 않습니다.</p>
+        <p className="apple-sns-privacy">Apple ID와 앱 전용 암호는 백엔드에서 읽어요. 첫 가져오기는 달력을 고르지 않아도 모든 Apple 달력의 일정을 사이트로 가져와요. 가져온 뒤 양방향 동기화를 시작할 때 새 사이트 일정을 저장할 달력을 고르면, 가져온 일정은 원래 달력에 반영돼요. 삭제·반복 일정은 자동 반영하지 않습니다.</p>
         {connection?.credentials_configured && <button type="button" className="apple-sns-sync" onClick={() => void connectConfiguredApple()} disabled={busy}>
           {busy ? <LoaderCircle className="spin" size={14} /> : <Link2 size={14} />}
           {connection.connected ? '백엔드 Apple 계정으로 다시 연결' : '백엔드 Apple 계정 연결'}
@@ -207,7 +211,7 @@ export function AppleCalendarConnection({
               {calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
             </select>
           </label>
-          <button type="button" className="apple-sns-sync" onClick={() => void syncSchedules()} disabled={busy || !connection.calendar_id}>
+          <button type="button" className="apple-sns-sync" onClick={() => void syncSchedules()} disabled={busy || (Boolean(connection.initial_import_completed) && !connection.calendar_id)}>
             {busy ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />}
             {connection.initial_import_completed ? '양방향 동기화' : 'Apple 일정 처음 가져오기'}
           </button>
