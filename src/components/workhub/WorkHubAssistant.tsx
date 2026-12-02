@@ -14,7 +14,9 @@ type Job = { id: string; status: string; proposal?: Proposal | null; error?: str
 
 const label: Record<string, string> = {
   area: '영역', category: '분류', title: '제목', status: '상태', priority: '우선순위',
-  owner: '담당자', due: '기한', memo: '메모', link: '링크', channel: '채널', agency: '대행사',
+  owner: '담당자', due: '기한', memo: '메모', link: '신청 링크', channel: '카테고리', agency: '대행사',
+  attachment: '제공 내역', creative: '콘텐츠', setup: '준비 사항', spend: '비용',
+  revenue: '매출', roas: 'ROAS', cvr: '전환율', ctr: '클릭률',
 };
 
 async function assistantRequest(token: string, path: string, method = 'GET', body?: unknown) {
@@ -93,7 +95,8 @@ export function WorkHubAssistant({ token, area, category, onApplied }: { token: 
     <button className="codex-launch" onClick={() => setOpen(!open)} aria-expanded={open}>
       <Bot size={17} /> Codex에 요청 <ChevronDown size={14} />
     </button>
-    {open && <section className="codex-panel" aria-label="Codex 데이터 변경 요청">
+    {open && <div className="codex-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="codex-panel" role="dialog" aria-modal="true" aria-label="Codex 데이터 변경 요청">
       <header><div><Bot size={18} /><strong>업무 데이터 요청</strong></div><button onClick={() => setOpen(false)} aria-label="닫기"><X size={17} /></button></header>
       <p>요청 내용을 적으면 변경안을 만들어요. 데이터는 승인 전까지 저장되지 않습니다.</p>
       <p className="codex-menu-hints"><b>메뉴 키워드</b> 체험단·리뷰 → 개인 &gt; 블로그 · 경제/주식 인스타 → 개인 &gt; 경제 인스타 · 일반 SNS 업로드 → 개인 &gt; SNS 캘린더 · 약속/병원 → 개인 &gt; 캘린더</p>
@@ -106,9 +109,16 @@ export function WorkHubAssistant({ token, area, category, onApplied }: { token: 
       {job && <div className="codex-result">
         {['queued', 'planning'].includes(job.status) && <span><LoaderCircle className="spin" size={16} /> 변경안을 만들고 있어요…</span>}
         {job.status === 'awaiting_approval' && proposal && <>
-          <strong>{proposal.summary}</strong>
-          {proposal.action === 'delete' ? <p>삭제 대상: {String(before.title || '')}</p> : <div className="codex-diff">
-            {(proposal.action === 'create' ? Object.keys(after) : changed).filter((key) => key !== 'id' && key !== 'updated').map((key) => <div key={key}><b>{label[key] || key}</b><span>{proposal.action === 'create' ? '' : String(before[key] ?? '—')}</span><i>→</i><span>{String(after[key] ?? '—')}</span></div>)}
+          <div className="codex-result-heading"><strong>Codex가 정리한 변경안</strong><span>{proposal.action === 'create' ? '새로 추가' : proposal.action === 'delete' ? '삭제 요청' : '내용 수정'}</span></div>
+          <p className="codex-summary">{proposal.summary}</p>
+          {proposal.action === 'delete' ? <div className="codex-delete-preview"><b>삭제 대상</b><span>{String(before.title || '')}</span></div> : <div className="codex-diff">
+            <div className="codex-diff-head"><b>항목</b>{proposal.action === 'create' ? <b>추가할 내용</b> : <><b>현재 내용</b><b>변경할 내용</b></>}</div>
+            {(proposal.action === 'create' ? Object.keys(after) : changed).filter((key) => key !== 'id' && key !== 'updated').map((key) => <div className="codex-diff-row" key={key}>
+              <b>{label[key] || key}</b>
+              {proposal.action !== 'create' && <span>{String(before[key] ?? '—')}</span>}
+              {proposal.action !== 'create' && <i aria-hidden="true">→</i>}
+              <span>{String(after[key] ?? '—')}</span>
+            </div>)}
           </div>}
           <div className="codex-decisions"><button disabled={busy} onClick={() => void decide('reject')}>거절</button><button disabled={busy} onClick={() => void decide('approve')}><Check size={15} /> {proposal.action === 'delete' ? '삭제 승인' : '승인하고 저장'}</button></div>
         </>}
@@ -119,6 +129,7 @@ export function WorkHubAssistant({ token, area, category, onApplied }: { token: 
         {job.status === 'expired' && <><p>요청 시간이 만료됐어요. 다시 요청해 주세요.</p><button className="codex-retry" disabled={busy || !lastCommand} onClick={() => void retry()}>같은 내용 다시 시도</button></>}
       </div>}
       {error && <p className="codex-error">{error}</p>}
-    </section>}
+      </section>
+    </div>}
   </>;
 }
