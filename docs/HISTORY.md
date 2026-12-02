@@ -9,6 +9,11 @@
 - 프런트 lint, TypeScript 검사, Vite 빌드 통과. 일반 빌드는 root 소유 node_modules 권한 문제로 실패해 TypeScript 출력은 `/tmp`, Vite 설정 로더는 `runner`로 바꿔 빌드했다.
 - test 브랜치 푸시 후 `https://test--ryu-cosme.netlify.app/` 응답 200 및 배포 JS에 최초 가져오기·양방향 동기화 문구가 포함된 것을 확인했다. 실제 Apple 일정 읽기/수정은 사용자 앱 암호로 화면에서 확인해야 한다.
 
+## 2026-12-02 — Apple 자격증명을 백엔드 환경에서 읽도록 변경
+
+- Apple ID와 앱 전용 암호를 프런트 입력란에서 받지 않고 백엔드 `WORK_HUB_APPLE_ID`, `WORK_HUB_APPLE_APP_PASSWORD` 환경변수에서 읽는다. 프런트는 인증된 `/connect/configured` API만 호출하며 계정 값은 브라우저에 전달되지 않는다. (`pending`)
+- 실제 OCI 운영 API에 배포하기 전, 백엔드 전용 `~/secrets/ryu/ryu-thesaem-fastapi/secrets.json`과 compose `env_file`을 연결해야 한다. Work Hub API 세션 로그인은 유지한다.
+
 ## 2026-12-01 — 할 일 화면, 데이터 경계, 키워드 도구 신규 화면
 
 - **개인 할 일**: 개인 공간에 `해야 할 일` 카테고리와 인라인 표를 연결했다. 완료 토글, 제목·기한 편집, 바로 저장을 제공하고 기한 열을 제목 앞에 배치했다. (`4cf635e`, `a785553`, `8d825c6`, `c0aec46`, `7c25d5b`, `341d3ee`)

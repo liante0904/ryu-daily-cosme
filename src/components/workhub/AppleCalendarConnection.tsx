@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CalendarCheck2, Link2, LoaderCircle, LockKeyhole, RefreshCw, Unplug } from 'lucide-react';
+import { CalendarCheck2, Link2, LoaderCircle, RefreshCw, Unplug } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
 import { API_BASE_URL } from '../../utils';
 import './AppleCalendarConnection.css';
@@ -8,6 +8,7 @@ import './AppleCalendarConnection.css';
 type CalendarOption = { id: string; name: string };
 type Connection = {
   connected: boolean;
+  credentials_configured?: boolean;
   apple_id_hint?: string | null;
   calendar_id?: string | null;
   calendar_name?: string | null;
@@ -55,8 +56,6 @@ export function AppleCalendarConnection({
   const [loginOpen, setLoginOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [workHubPassword, setWorkHubPassword] = useState('');
-  const [appleId, setAppleId] = useState('');
-  const [appPassword, setAppPassword] = useState('');
   const [connection, setConnection] = useState<Connection | null>(null);
   const [calendars, setCalendars] = useState<CalendarOption[]>([]);
   const [busy, setBusy] = useState(false);
@@ -106,24 +105,18 @@ export function AppleCalendarConnection({
     } finally { setBusy(false); }
   };
 
-  const connectApple = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const connectConfiguredApple = async () => {
     if (!apiToken) return;
+    if (connection?.connected && !window.confirm('백엔드에 설정된 Apple 계정으로 다시 연결할까요? 선택된 달력은 다시 골라야 합니다.')) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      const result = await appleRequest<Connection & { calendars: CalendarOption[] }>(apiToken, '/connect', 'POST', {
-        apple_id: appleId.trim(), app_password: appPassword,
-      });
+      const result = await appleRequest<Connection & { calendars: CalendarOption[] }>(apiToken, '/connect/configured', 'POST');
       setConnection(result);
       setCalendars(result.calendars);
-      setAppleId('');
-      setMessage('Apple 계정 확인을 마쳤어요. 아래에서 “SNS 캘린더”를 선택해 주세요.');
+      setMessage('백엔드에 설정된 Apple 계정으로 연결했어요. 아래에서 동기화할 달력을 선택해 주세요.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Apple 캘린더 연결에 실패했어요.');
-    } finally {
-      setAppPassword('');
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
 
   const chooseCalendar = async (calendarId: string) => {
@@ -172,12 +165,12 @@ export function AppleCalendarConnection({
   };
 
   const disconnect = async () => {
-    if (!apiToken || !window.confirm('테스트 서버에 저장된 Apple 연결 정보를 지울까요? Apple 캘린더에 이미 보낸 일정은 그대로 남습니다.')) return;
+    if (!apiToken || !window.confirm('저장된 Apple 연결 정보를 지울까요? 백엔드 설정값과 Apple 캘린더 일정은 그대로 남습니다.')) return;
     setBusy(true); setError(''); setMessage('');
     try {
       await appleRequest<null>(apiToken, '/connection', 'DELETE');
-      setConnection({ connected: false }); setCalendars([]);
-      setMessage('테스트 서버에서 Apple 연결 정보를 지웠어요.');
+      setConnection((current) => ({ connected: false, credentials_configured: current?.credentials_configured })); setCalendars([]);
+      setMessage('저장된 연결 정보를 지웠어요. 다시 연결하면 백엔드 설정값을 사용합니다.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : '연결 정보를 지우지 못했어요.'); }
     finally { setBusy(false); }
   };
@@ -200,12 +193,12 @@ export function AppleCalendarConnection({
           )}
         </div>
       ) : apiToken ? <>
-        <form className="apple-sns-credentials" onSubmit={(event) => void connectApple(event)}>
-          <label>Apple ID<input type="email" autoComplete="username" value={appleId} onChange={(event) => setAppleId(event.target.value)} placeholder={connection?.apple_id_hint || 'Apple ID 이메일'} required /></label>
-          <label>앱 전용 비밀번호<input type="password" autoComplete="new-password" value={appPassword} onChange={(event) => setAppPassword(event.target.value)} placeholder="xxxx-xxxx-xxxx-xxxx" required /></label>
-          <button type="submit" disabled={busy || !appleId.trim() || !appPassword}><LockKeyhole size={14} />{busy ? '계정 확인 중…' : 'Apple 계정 확인'}</button>
-        </form>
-        <p className="apple-sns-privacy">비밀번호는 테스트 서버에 암호화해 보관합니다. 첫 동기화는 Apple 일정을 가져오고, 그다음부터 추가·수정을 양쪽에 반영해요. 사이트에서는 날짜만 보이며 삭제와 반복 일정은 자동 반영하지 않아요.</p>
+        <p className="apple-sns-privacy">Apple ID와 앱 전용 암호는 백엔드 환경설정에서 읽어요. 프런트에 입력하거나 브라우저에 저장하지 않습니다. 첫 동기화는 Apple 일정을 가져오고, 그다음부터 추가·수정을 양쪽에 반영해요. 사이트에서는 날짜만 보이며 삭제와 반복 일정은 자동 반영하지 않아요.</p>
+        {connection?.credentials_configured && <button type="button" className="apple-sns-sync" onClick={() => void connectConfiguredApple()} disabled={busy}>
+          {busy ? <LoaderCircle className="spin" size={14} /> : <Link2 size={14} />}
+          {connection.connected ? '백엔드 Apple 계정으로 다시 연결' : '백엔드 Apple 계정 연결'}
+        </button>}
+        {connection && !connection.credentials_configured && <p className="apple-sns-error">백엔드 secrets.json에 Apple 계정 변수를 설정해야 연결할 수 있어요.</p>}
         {connection?.connected && calendars.length > 0 && <div className="apple-sns-calendar-select">
           <label>동기화할 Apple 달력
             <select value={connection.calendar_id || ''} onChange={(event) => void chooseCalendar(event.target.value)} disabled={busy}>
