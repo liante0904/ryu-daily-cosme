@@ -11,8 +11,8 @@
 
 ## 2026-12-02 — Apple 자격증명을 백엔드 환경에서 읽도록 변경
 
-- Apple ID와 앱 전용 암호를 프런트 입력란에서 받지 않고 백엔드 `WORK_HUB_APPLE_ID`, `WORK_HUB_APPLE_APP_PASSWORD` 환경변수에서 읽는다. 프런트는 인증된 `/connect/configured` API만 호출하며 계정 값은 브라우저에 전달되지 않는다. (`pending`)
-- 실제 OCI 운영 API에 배포하기 전, 백엔드 전용 `~/secrets/ryu/ryu-thesaem-fastapi/secrets.json`과 compose `env_file`을 연결해야 한다. Work Hub API 세션 로그인은 유지한다.
+- Apple ID와 앱 전용 암호를 프런트 입력란에서 받지 않고 백엔드 `WORK_HUB_APPLE_ID`, `WORK_HUB_APPLE_APP_PASSWORD` 환경변수에서 읽는다. 프런트는 인증된 `/connect/configured` API만 호출하며 계정 값은 브라우저에 전달되지 않는다. (`8244546`)
+- OCI 운영 프런트 main에 반영했고 배포 JavaScript에서 `/connect/configured`와 백엔드 연결 버튼을 확인했다. Work Hub API 세션 로그인은 유지한다. 실제 Apple 연결은 OCI 백엔드 `~/secrets/ryu/ryu-thesaem-fastapi/secrets.json`의 Apple 변수 입력 후 확인 대상이다.
 
 ## 2026-12-01 — 할 일 화면, 데이터 경계, 키워드 도구 신규 화면
 
