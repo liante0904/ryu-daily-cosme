@@ -7,6 +7,7 @@
 - Mafia 키워드와 테마 설정은 브라우저 `localStorage`에 저장된다. Work Hub 기본 저장소는 API이며, 인증 토큰은 `sessionStorage`에 저장된다.
 - 기본 API 주소는 `src/utils.ts`의 `VITE_API_BASE_URL`이며, 미설정 시 운영 API 주소로 돌아간다. 환경별 주소는 Netlify 빌드 환경 변수로 지정한다.
 - Work Hub의 테스트 로그인/브라우저 로컬 저장 동작은 `VITE_TEST_LOGIN_BYPASS=true`로 활성화한다. 테스트용으로 생성한 Work Hub 항목은 해당 브라우저의 `localStorage`에만 저장되며 테스트 API DB에 기록되는 것이 아니다.
+- Apple SNS 캘린더 연결은 인증된 테스트 API에서만 가능하다. “로그인 없이 입장” 일정은 브라우저에만 저장되므로, Apple 연동 패널에서 테스트 API 로그인 후 사용자 요청 시에만 동기화한다.
 - 백엔드는 별도 저장소 `../ryu-thesaem-fastapi`에서 관리한다. 프런트 변경만으로 백엔드 배포가 필요한 것은 아니며, API 계약을 바꿀 때는 양쪽 저장소를 함께 확인한다.
 
 ## LLM 시작점

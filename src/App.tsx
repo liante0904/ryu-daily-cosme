@@ -191,6 +191,7 @@ function App() {
           query={query}
           statusFilter={statusFilter}
           testMode={testMode}
+          token={token}
           syncError={syncError}
           onQueryChange={setQuery}
           onStatusFilterChange={setStatusFilter}

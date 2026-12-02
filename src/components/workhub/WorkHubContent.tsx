@@ -17,6 +17,7 @@ interface WorkHubContentProps {
   query: string;
   statusFilter: string;
   testMode: boolean;
+  token?: string | null;
   syncError: string | null;
   onQueryChange: (query: string) => void;
   onStatusFilterChange: (status: string) => void;
@@ -38,6 +39,7 @@ export function WorkHubContent({
   query,
   statusFilter,
   testMode,
+  token,
   syncError,
   onQueryChange,
   onStatusFilterChange,
@@ -100,6 +102,8 @@ export function WorkHubContent({
         <WorkHubCalendar
           category={category as '캘린더' | 'SNS 캘린더'}
           items={items}
+          token={token}
+          testMode={testMode}
           onAdd={(date) => onEdit({ ...createBlankWorkItem(area, category), due: date })}
           onEdit={onEdit}
         />

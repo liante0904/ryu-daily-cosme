@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Plus } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
+import { AppleCalendarConnection } from './AppleCalendarConnection';
 import './WorkHubCalendar.css';
 
 type WorkHubCalendarProps = {
   category: '캘린더' | 'SNS 캘린더' | '경제 인스타';
   items: HubWorkItem[];
+  token?: string | null;
+  testMode?: boolean;
   onAdd: (date: string) => void;
   onQuickAdd?: (date: string, title: string, format: string) => Promise<void>;
   onEdit: (item: HubWorkItem) => void;
@@ -21,7 +24,7 @@ function toLocalIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function WorkHubCalendar({ category, items, onAdd, onQuickAdd, onEdit }: WorkHubCalendarProps) {
+export function WorkHubCalendar({ category, items, token = null, testMode = false, onAdd, onQuickAdd, onEdit }: WorkHubCalendarProps) {
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -69,6 +72,7 @@ export function WorkHubCalendar({ category, items, onAdd, onQuickAdd, onEdit }: 
 
   return (
     <section className="work-calendar">
+      {category === 'SNS 캘린더' && <AppleCalendarConnection token={token} items={items} testMode={testMode} />}
       <div className="calendar-toolbar">
         <div className="calendar-heading">
           <span className={`calendar-icon ${isSocial ? 'social' : ''}`}><CalendarDays size={19} /></span>
@@ -90,9 +94,9 @@ export function WorkHubCalendar({ category, items, onAdd, onQuickAdd, onEdit }: 
           <span className="apple-calendar-note-icon"><CalendarDays size={17} /></span>
           <div>
             <b>Apple 캘린더</b>
-            <p>자동 연동을 설정하면 이 달력에 Apple 일정도 함께 표시됩니다.</p>
+            <p>개인 스케줄의 Apple 연동은 아직 준비 중이에요. SNS 일정 연동은 SNS 캘린더에서 설정할 수 있어요.</p>
           </div>
-          <span className="calendar-connection-pending">연결 설정 필요</span>
+          <span className="calendar-connection-pending">개인 캘린더 미연결</span>
           <CircleHelp size={16} aria-hidden="true" />
         </div>
       )}
