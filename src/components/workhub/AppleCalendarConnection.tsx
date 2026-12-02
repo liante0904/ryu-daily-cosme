@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarCheck2, Link2, LoaderCircle, RefreshCw, Unplug } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
@@ -14,6 +14,28 @@ type Connection = {
   calendar_name?: string | null;
   initial_import_completed?: boolean;
 };
+
+type SyncTrigger = 'manual' | 'automatic' | 'edit';
+const SYNC_LOCK_KEY = 'ryu-workhub-apple-calendar-sync-lock-v1';
+const SYNC_STATE_KEY = 'ryu-workhub-apple-calendar-sync-state-v1';
+
+type PersistedSyncState = { lastAttemptAt: number; retryAfter: number; failures: number };
+
+function readPersistedSyncState(): PersistedSyncState {
+  try {
+    const state = JSON.parse(localStorage.getItem(SYNC_STATE_KEY) || 'null') as Partial<PersistedSyncState> | null;
+    return {
+      lastAttemptAt: Number(state?.lastAttemptAt) || 0,
+      retryAfter: Number(state?.retryAfter) || 0,
+      failures: Number(state?.failures) || 0,
+    };
+  } catch { return { lastAttemptAt: 0, retryAfter: 0, failures: 0 }; }
+}
+
+function writePersistedSyncState(state: PersistedSyncState) {
+  try { localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(state)); }
+  catch { /* ignore browser storage errors */ }
+}
 
 async function readResponse(response: Response) {
   if (response.status === 204) return null;
@@ -39,16 +61,27 @@ async function appleRequest<T>(token: string, path: string, method = 'GET', body
   return payload as T;
 }
 
+async function fetchLatestSchedules(token: string): Promise<HubWorkItem[]> {
+  const response = await fetch(`${API_BASE_URL}/ryu/workhub/items`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const payload = await readResponse(response);
+  if (!response.ok) throw new Error(payload?.detail || `최신 사이트 일정을 읽지 못했어요 (${response.status}).`);
+  return (payload?.items || []) as HubWorkItem[];
+}
+
 export function AppleCalendarConnection({
   token,
   items,
   testMode,
   onSave,
+  onReload,
 }: {
   token: string | null;
   items: HubWorkItem[];
   testMode: boolean;
   onSave: (item: HubWorkItem) => Promise<void>;
+  onReload: () => Promise<void>;
 }) {
   const isPreviewSession = !token || token.startsWith('test-preview-');
   const [testApiToken, setTestApiToken] = useState('');
@@ -61,6 +94,19 @@ export function AppleCalendarConnection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const syncInFlightRef = useRef(false);
+  const pendingAutoSyncRef = useRef(false);
+  const pendingEditSyncRef = useRef(false);
+  const syncRunnerRef = useRef<(trigger: SyncTrigger) => Promise<void>>(async () => undefined);
+  const autoSyncKeyRef = useRef('');
+  const persistedSyncStateRef = useRef(readPersistedSyncState());
+  const lastSyncAtRef = useRef(persistedSyncStateRef.current.lastAttemptAt);
+  const lastActivityAtRef = useRef(Date.now());
+  const retryAfterRef = useRef(persistedSyncStateRef.current.retryAfter);
+  const failureCountRef = useRef(persistedSyncStateRef.current.failures);
+  const tabIdRef = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const autoTimerRef = useRef<number | null>(null);
 
   const schedules = useMemo(
     () => items.filter((item) => item.area === '개인' && item.category === 'SNS 캘린더' && /^\d{4}-\d{2}-\d{2}$/.test(item.due)),
@@ -130,25 +176,61 @@ export function AppleCalendarConnection({
     finally { setBusy(false); }
   };
 
-  const syncSchedules = async () => {
-    if (!apiToken || (!connection?.initial_import_completed && !connection?.connected)) return;
+  const syncSchedules = async (trigger: SyncTrigger = 'manual') => {
+    if (!apiToken || !connection?.connected) return;
     if (connection.initial_import_completed && !connection.calendar_id) {
-      setError('양방향 동기화를 위해 새 사이트 일정을 저장할 Apple 달력을 먼저 선택해 주세요.');
+      if (trigger === 'manual') setError('양방향 동기화를 위해 새 사이트 일정을 저장할 Apple 달력을 먼저 선택해 주세요.');
       return;
     }
+    if (syncInFlightRef.current) {
+      if (trigger === 'edit') pendingEditSyncRef.current = true;
+      else if (trigger === 'automatic') pendingAutoSyncRef.current = true;
+      return;
+    }
+    if (trigger !== 'manual' && Date.now() < retryAfterRef.current) return;
+    if (trigger === 'automatic' && Date.now() - lastSyncAtRef.current < 15_000) return;
+
+    const lockOwner = tabIdRef.current;
+    try {
+      const currentLock = JSON.parse(localStorage.getItem(SYNC_LOCK_KEY) || 'null') as { owner?: string; expiresAt?: number } | null;
+      if (currentLock?.owner !== lockOwner && (currentLock?.expiresAt || 0) > Date.now()) {
+        lastSyncAtRef.current = Date.now();
+        if (trigger === 'manual') setMessage('다른 탭에서 동기화 중이에요. 끝나면 자동으로 다시 확인합니다.');
+        return;
+      }
+      localStorage.setItem(SYNC_LOCK_KEY, JSON.stringify({ owner: lockOwner, expiresAt: Date.now() + 4 * 60_000 }));
+    } catch {
+      // Continue without a cross-tab lock when browser storage is unavailable.
+    }
+
     const firstImport = !connection.initial_import_completed;
     const question = firstImport
       ? `처음 연결이에요. Apple의 모든 캘린더 일정을 사이트로 가져올까요? 이미 사이트에서 Apple로 보낸 일정은 중복으로 가져오지 않아요.`
       : `사이트의 SNS 일정 ${schedules.length}개와 Apple의 모든 캘린더에 있는 일정의 추가·수정을 서로 반영할까요? 사이트에서 새로 만든 일정은 “${connection.calendar_name}”에 저장해요.`;
-    if (!window.confirm(question)) return;
-    setBusy(true); setError(''); setMessage('');
+    if (trigger === 'manual' && !window.confirm(question)) {
+      try {
+        const lock = JSON.parse(localStorage.getItem(SYNC_LOCK_KEY) || 'null') as { owner?: string } | null;
+        if (lock?.owner === lockOwner) localStorage.removeItem(SYNC_LOCK_KEY);
+      } catch { /* ignore storage errors */ }
+      return;
+    }
+    syncInFlightRef.current = true;
+    lastSyncAtRef.current = Date.now();
+    writePersistedSyncState({
+      lastAttemptAt: lastSyncAtRef.current,
+      retryAfter: retryAfterRef.current,
+      failures: failureCountRef.current,
+    });
+    setBusy(true); setError(''); setMessage(trigger !== 'manual' ? 'Apple 캘린더 자동 동기화 중…' : '');
     try {
+      const currentItems = isPreviewSession ? schedules : await fetchLatestSchedules(apiToken);
+      const currentSchedules = currentItems.filter((item) => item.area === '개인' && item.category === 'SNS 캘린더' && /^\d{4}-\d{2}-\d{2}$/.test(item.due));
       const result = await appleRequest<{
         mode?: 'initial_import'; created: number; updated: number;
         imported?: Array<HubWorkItem & { apple_uid?: string; apple_calendar_id?: string }>;
         items?: Array<HubWorkItem & { apple_uid?: string; apple_calendar_id?: string }>;
       }>(apiToken, '/sync', 'POST', {
-        items: schedules.map(({ id, area, category, title, due, status, memo, link, channel, updated }) => ({
+        items: currentSchedules.map(({ id, area, category, title, due, status, memo, link, channel, updated }) => ({
           id, area, category, title, due, status, memo, link, channel, updated,
         })),
       });
@@ -159,15 +241,106 @@ export function AppleCalendarConnection({
         delete item.apple_calendar_id;
         await onSave(item);
       }
+      if (!isPreviewSession) await onReload();
       if (result.mode === 'initial_import') {
         setConnection((current) => current ? { ...current, initial_import_completed: true } : current);
         setMessage(`전체 달력 첫 가져오기 완료: Apple 일정 ${incoming.length}개를 사이트에 저장했어요.`);
       } else {
-        setMessage(`양방향 동기화 완료: Apple에서 가져오거나 갱신한 일정 ${incoming.length}개, Apple에 새로 만든 일정 ${result.created}개, 수정한 일정 ${result.updated}개`);
+        setMessage(trigger !== 'manual'
+          ? `자동 동기화 완료 · ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`
+          : `양방향 동기화 완료: Apple에서 가져오거나 갱신한 일정 ${incoming.length}개, Apple에 새로 만든 일정 ${result.created}개, 수정한 일정 ${result.updated}개`);
       }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : '동기화하지 못했어요.'); }
-    finally { setBusy(false); }
+      failureCountRef.current = 0;
+      retryAfterRef.current = 0;
+      setLastSyncedAt(new Date());
+    } catch (reason) {
+      failureCountRef.current += 1;
+      const backoffMinutes = Math.min(30, 3 * (2 ** Math.min(failureCountRef.current - 1, 4)));
+      retryAfterRef.current = Date.now() + backoffMinutes * 60_000;
+      setError(reason instanceof Error ? reason.message : '동기화하지 못했어요.');
+    } finally {
+      syncInFlightRef.current = false;
+      lastSyncAtRef.current = Date.now();
+      persistedSyncStateRef.current = {
+        lastAttemptAt: lastSyncAtRef.current,
+        retryAfter: retryAfterRef.current,
+        failures: failureCountRef.current,
+      };
+      writePersistedSyncState(persistedSyncStateRef.current);
+      setBusy(false);
+      try {
+        const lock = JSON.parse(localStorage.getItem(SYNC_LOCK_KEY) || 'null') as { owner?: string } | null;
+        if (lock?.owner === lockOwner) localStorage.removeItem(SYNC_LOCK_KEY);
+      } catch { /* ignore storage errors */ }
+      if (pendingEditSyncRef.current || pendingAutoSyncRef.current) {
+        const nextTrigger: SyncTrigger = pendingEditSyncRef.current ? 'edit' : 'automatic';
+        pendingEditSyncRef.current = false;
+        pendingAutoSyncRef.current = false;
+        if (autoTimerRef.current !== null) window.clearTimeout(autoTimerRef.current);
+        autoTimerRef.current = window.setTimeout(() => void syncRunnerRef.current(nextTrigger), 500);
+      }
+    }
   };
+
+  syncRunnerRef.current = syncSchedules;
+
+  // Sync once when the connected calendar screen is entered or its destination becomes ready.
+  useEffect(() => {
+    if (!apiToken || !connection?.connected || calendars.length === 0) return;
+    if (connection.initial_import_completed && !connection.calendar_id) return;
+    const key = `${apiToken}:${connection.initial_import_completed ? 'synced' : 'initial'}:${connection.calendar_id || ''}`;
+    if (autoSyncKeyRef.current === key) return;
+    autoSyncKeyRef.current = key;
+    void syncRunnerRef.current('automatic');
+  }, [apiToken, connection?.connected, connection?.initial_import_completed, connection?.calendar_id, calendars.length]);
+
+  // Poll only while the SNS calendar is mounted and visible. Recent activity uses 1 minute;
+  // after 5 quiet minutes it falls back to 3 minutes. Repeated failures back off up to 30 minutes.
+  useEffect(() => {
+    if (!apiToken || !connection?.connected) return;
+    const markActivity = () => { lastActivityAtRef.current = Date.now(); };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        markActivity();
+        void syncRunnerRef.current('automatic');
+      }
+    };
+    const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'scroll'];
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, markActivity, { passive: true }));
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (connection.initial_import_completed && !connection.calendar_id) return;
+      const sharedState = readPersistedSyncState();
+      if (sharedState.lastAttemptAt > lastSyncAtRef.current) {
+        persistedSyncStateRef.current = sharedState;
+        lastSyncAtRef.current = sharedState.lastAttemptAt;
+        retryAfterRef.current = sharedState.retryAfter;
+        failureCountRef.current = sharedState.failures;
+      }
+      const active = Date.now() - lastActivityAtRef.current < 5 * 60_000;
+      const interval = active ? 60_000 : 3 * 60_000;
+      if (Date.now() - lastSyncAtRef.current >= interval) void syncRunnerRef.current('automatic');
+    }, 10_000);
+    return () => {
+      window.clearInterval(timer);
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, markActivity));
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (autoTimerRef.current !== null) window.clearTimeout(autoTimerRef.current);
+    };
+  }, [apiToken, connection?.connected, connection?.initial_import_completed, connection?.calendar_id]);
+
+  useEffect(() => {
+    const onSnsItemSaved = () => {
+      if (autoTimerRef.current !== null) window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = window.setTimeout(() => void syncRunnerRef.current('edit'), 700);
+    };
+    window.addEventListener('ryu-workhub-sns-item-saved', onSnsItemSaved);
+    return () => {
+      window.removeEventListener('ryu-workhub-sns-item-saved', onSnsItemSaved);
+      if (autoTimerRef.current !== null) window.clearTimeout(autoTimerRef.current);
+    };
+  }, []);
 
   const disconnect = async () => {
     if (!apiToken || !window.confirm('저장된 Apple 연결 정보를 지울까요? 백엔드 설정값과 Apple 캘린더 일정은 그대로 남습니다.')) return;
@@ -198,7 +371,7 @@ export function AppleCalendarConnection({
           )}
         </div>
       ) : apiToken ? <>
-        <p className="apple-sns-privacy">Apple ID와 앱 전용 암호는 백엔드에서 읽어요. 첫 가져오기는 달력을 고르지 않아도 모든 Apple 달력의 일정을 사이트로 가져와요. 가져온 뒤 양방향 동기화를 시작할 때 새 사이트 일정을 저장할 달력을 고르면, 가져온 일정은 원래 달력에 반영돼요. 삭제·반복 일정은 자동 반영하지 않습니다.</p>
+        <p className="apple-sns-privacy">Apple 계정은 백엔드에서 안전하게 사용해요. 이 화면에 들어오면 자동 동기화하고, 일정 편집 뒤에도 반영해요. 열어둔 동안 최근 활동 시 1분, 5분간 조용하면 3분 간격으로 확인해요. 반복 오류 때는 재시도 간격을 늘립니다. 첫 가져오기는 모든 Apple 달력을 대상으로 하며, 이후 새 사이트 일정을 저장할 Apple 달력을 선택해요. 삭제·반복 일정은 자동 반영하지 않습니다.</p>
         {connection?.credentials_configured && <button type="button" className="apple-sns-sync" onClick={() => void connectConfiguredApple()} disabled={busy}>
           {busy ? <LoaderCircle className="spin" size={14} /> : <Link2 size={14} />}
           {connection.connected ? '백엔드 Apple 계정으로 다시 연결' : '백엔드 Apple 계정 연결'}
@@ -217,6 +390,7 @@ export function AppleCalendarConnection({
           </button>
           <button type="button" className="apple-sns-disconnect" onClick={() => void disconnect()} disabled={busy}><Unplug size={13} />연결 정보 삭제</button>
         </div>}
+        {connection?.connected && <p className="apple-sns-message" role="status">{lastSyncedAt ? `최근 성공 동기화 ${lastSyncedAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : 'SNS 캘린더 화면을 열어두면 자동으로 동기화합니다.'}</p>}
       </> : null}
       {message && <p className="apple-sns-message" role="status">{message}</p>}
       {error && <p className="apple-sns-error" role="alert">{error}</p>}

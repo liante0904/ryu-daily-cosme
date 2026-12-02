@@ -21,7 +21,7 @@ interface WorkHubContentProps {
   syncError: string | null;
   onQueryChange: (query: string) => void;
   onStatusFilterChange: (status: string) => void;
-  onReload: () => void;
+  onReload: () => Promise<void>;
   onEdit: (item: HubWorkItem) => void;
   onSave: (item: HubWorkItem) => Promise<void>;
   onAddNew: () => void;
@@ -63,7 +63,7 @@ export function WorkHubContent({
         <div className="sync-banner" role="alert">
           <CircleHelp size={16} />
           <span>{syncError}</span>
-          <button onClick={onReload}>다시 시도</button>
+          <button onClick={() => void onReload()}>다시 시도</button>
         </div>
       )}
 
@@ -104,6 +104,7 @@ export function WorkHubContent({
           items={items}
           token={token}
           testMode={testMode}
+          onReload={onReload}
           onSave={onSave}
           onAdd={(date) => onEdit({ ...createBlankWorkItem(area, category), due: date })}
           onEdit={onEdit}

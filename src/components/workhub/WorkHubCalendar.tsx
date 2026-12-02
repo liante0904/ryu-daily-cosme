@@ -10,6 +10,7 @@ type WorkHubCalendarProps = {
   items: HubWorkItem[];
   token?: string | null;
   testMode?: boolean;
+  onReload?: () => Promise<void>;
   onAdd: (date: string) => void;
   onQuickAdd?: (date: string, title: string, format: string) => Promise<void>;
   onSave?: (item: HubWorkItem) => Promise<void>;
@@ -25,7 +26,7 @@ function toLocalIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function WorkHubCalendar({ category, items, token = null, testMode = false, onAdd, onQuickAdd, onSave, onEdit }: WorkHubCalendarProps) {
+export function WorkHubCalendar({ category, items, token = null, testMode = false, onReload = async () => undefined, onAdd, onQuickAdd, onSave, onEdit }: WorkHubCalendarProps) {
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -73,7 +74,7 @@ export function WorkHubCalendar({ category, items, token = null, testMode = fals
 
   return (
     <section className="work-calendar">
-      {category === 'SNS 캘린더' && onSave && <AppleCalendarConnection token={token} items={items} testMode={testMode} onSave={onSave} />}
+      {category === 'SNS 캘린더' && onSave && <AppleCalendarConnection token={token} items={items} testMode={testMode} onSave={onSave} onReload={onReload} />}
       <div className="calendar-toolbar">
         <div className="calendar-heading">
           <span className={`calendar-icon ${isSocial ? 'social' : ''}`}><CalendarDays size={19} /></span>

@@ -73,6 +73,9 @@ function App() {
 
   const handleSaveItem = async (item: HubWorkItem) => {
     await saveItem(item);
+    if (item.area === '개인' && item.category === 'SNS 캘린더') {
+      window.dispatchEvent(new Event('ryu-workhub-sns-item-saved'));
+    }
     setModal(null);
   };
 
@@ -195,7 +198,7 @@ function App() {
           syncError={syncError}
           onQueryChange={setQuery}
           onStatusFilterChange={setStatusFilter}
-          onReload={() => void reloadItems()}
+          onReload={reloadItems}
           onEdit={setModal}
           onSave={saveItem}
           onAddNew={openNewItem}
@@ -221,7 +224,12 @@ function App() {
         onSave={handleSaveItem}
         onDelete={handleDeleteItem}
       />
-      {!token.startsWith('test-preview-') && <WorkHubAssistant token={token} area={area} category={category} onApplied={() => void reloadItems()} />}
+      {!token.startsWith('test-preview-') && <WorkHubAssistant token={token} area={area} category={category} onApplied={() => {
+        void reloadItems();
+        if (area === '개인' && category === 'SNS 캘린더') {
+          window.dispatchEvent(new Event('ryu-workhub-sns-item-saved'));
+        }
+      }} />}
     </div>
   );
 }
