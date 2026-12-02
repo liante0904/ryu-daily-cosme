@@ -168,11 +168,11 @@ export function AppleCalendarConnection({
       </div>
       {isPreviewSession && !apiToken ? (
         <div className="apple-sns-login-gate">
-          <p>{testMode ? '로그인 없이 입장한 일정은 이 브라우저에만 있어요. Apple 연동은 테스트 서버에 로그인한 뒤 사용할 수 있습니다.' : 'Apple 연동을 사용하려면 테스트 서버 로그인이 필요합니다.'}</p>
-          {!loginOpen ? <button type="button" onClick={() => setLoginOpen(true)}>테스트 서버 로그인</button> : (
+          <p>{testMode ? '“로그인 없이 입장”한 일정은 이 브라우저에만 저장돼요. 먼저 업무 허브 테스트 계정으로 로그인하면, 다음 단계에서 Apple ID와 앱 전용 비밀번호를 입력할 수 있어요.' : 'Apple 연동 전에 업무 허브 테스트 계정으로 로그인해 주세요.'}</p>
+          {!loginOpen ? <button type="button" onClick={() => setLoginOpen(true)}>업무 허브 테스트 로그인</button> : (
             <form className="apple-sns-login-form" onSubmit={(event) => void loginToTestApi(event)}>
-              <label>테스트 서버 아이디<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
-              <label>테스트 서버 비밀번호<input type="password" autoComplete="current-password" value={workHubPassword} onChange={(event) => setWorkHubPassword(event.target.value)} required /></label>
+              <label>업무 허브 테스트 아이디<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
+              <label>업무 허브 테스트 비밀번호<input type="password" autoComplete="current-password" value={workHubPassword} onChange={(event) => setWorkHubPassword(event.target.value)} required /></label>
               <div><button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button><button type="button" className="apple-sns-secondary" onClick={() => setLoginOpen(false)}>취소</button></div>
             </form>
           )}
