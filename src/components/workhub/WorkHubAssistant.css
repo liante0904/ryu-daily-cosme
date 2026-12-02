@@ -72,7 +72,11 @@
   color: #63584f;
 }
 
-.codex-menu-hints b { display: block; color: #44382f; }
+.codex-menu-hints > b { display: block; margin-bottom: 7px; color: #44382f; }
+.codex-menu-hints ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.codex-menu-hints li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #63584f; }
+.codex-menu-hints li span { line-height: 1.5; }
+.codex-menu-hints li strong { flex: 0 0 auto; color: #44382f; font-size: 11px; }
 .codex-panel .codex-paste-hint { margin: 8px 0; font-size: 12px; }
 
 .codex-panel textarea {
@@ -153,6 +157,7 @@
   .codex-backdrop { padding: 14px; }
   .codex-panel { width: 100%; max-height: calc(100dvh - 28px); border-radius: 16px; padding: 17px; }
   .codex-panel textarea { min-height: 110px; }
+  .codex-menu-hints li { align-items: flex-start; }
   .codex-diff-head,
   .codex-diff-row { grid-template-columns: minmax(62px, .45fr) minmax(0, 1fr) 14px minmax(0, 1fr); gap: 5px; }
   .codex-diff-row { font-size: 12px; }

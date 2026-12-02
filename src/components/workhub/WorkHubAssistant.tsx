@@ -99,7 +99,15 @@ export function WorkHubAssistant({ token, area, category, onApplied }: { token: 
       <section className="codex-panel" role="dialog" aria-modal="true" aria-label="Codex 데이터 변경 요청">
       <header><div><Bot size={18} /><strong>업무 데이터 요청</strong></div><button onClick={() => setOpen(false)} aria-label="닫기"><X size={17} /></button></header>
       <p>요청 내용을 적으면 변경안을 만들어요. 데이터는 승인 전까지 저장되지 않습니다.</p>
-      <p className="codex-menu-hints"><b>메뉴 키워드</b> 체험단·리뷰 → 개인 &gt; 블로그 · 경제/주식 인스타 → 개인 &gt; 경제 인스타 · 일반 SNS 업로드 → 개인 &gt; SNS 캘린더 · 약속/병원 → 개인 &gt; 캘린더</p>
+      <div className="codex-menu-hints">
+        <b>이렇게 말하면 해당 메뉴에 정리돼요</b>
+        <ul>
+          <li><span>“리뷰노트 체험 리뷰 등록해줘”</span><strong>블로그</strong></li>
+          <li><span>“경제 인스타 카드뉴스 일정 추가해줘”</span><strong>경제 인스타</strong></li>
+          <li><span>“금요일 릴스 업로드 일정 추가해줘”</span><strong>SNS 캘린더</strong></li>
+          <li><span>“목요일 병원 예약 추가해줘”</span><strong>개인 캘린더</strong></li>
+        </ul>
+      </div>
       <p className="codex-paste-hint">리뷰노트 화면을 복사해 붙여넣어도 돼요. 업체명·대행사·기한·제공 내역을 찾아 정리합니다.</p>
       <textarea value={command} onChange={(event) => setCommand(event.target.value)} placeholder="예: 리뷰노트에서 복사한 체험 리뷰 내용을 붙여넣고 ‘블로그 체험 리뷰로 등록해줘’라고 적어주세요." maxLength={12000} />
       <small className="codex-char-count">{command.length.toLocaleString()} / 12,000자</small>
