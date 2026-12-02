@@ -104,6 +104,7 @@ export function WorkHubContent({
           items={items}
           token={token}
           testMode={testMode}
+          onSave={onSave}
           onAdd={(date) => onEdit({ ...createBlankWorkItem(area, category), due: date })}
           onEdit={onEdit}
         />

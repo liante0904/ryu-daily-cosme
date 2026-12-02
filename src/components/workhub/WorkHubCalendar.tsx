@@ -12,6 +12,7 @@ type WorkHubCalendarProps = {
   testMode?: boolean;
   onAdd: (date: string) => void;
   onQuickAdd?: (date: string, title: string, format: string) => Promise<void>;
+  onSave?: (item: HubWorkItem) => Promise<void>;
   onEdit: (item: HubWorkItem) => void;
 };
 
@@ -24,7 +25,7 @@ function toLocalIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function WorkHubCalendar({ category, items, token = null, testMode = false, onAdd, onQuickAdd, onEdit }: WorkHubCalendarProps) {
+export function WorkHubCalendar({ category, items, token = null, testMode = false, onAdd, onQuickAdd, onSave, onEdit }: WorkHubCalendarProps) {
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -72,7 +73,7 @@ export function WorkHubCalendar({ category, items, token = null, testMode = fals
 
   return (
     <section className="work-calendar">
-      {category === 'SNS 캘린더' && <AppleCalendarConnection token={token} items={items} testMode={testMode} />}
+      {category === 'SNS 캘린더' && onSave && <AppleCalendarConnection token={token} items={items} testMode={testMode} onSave={onSave} />}
       <div className="calendar-toolbar">
         <div className="calendar-heading">
           <span className={`calendar-icon ${isSocial ? 'social' : ''}`}><CalendarDays size={19} /></span>

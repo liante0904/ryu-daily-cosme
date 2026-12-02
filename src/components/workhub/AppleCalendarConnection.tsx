@@ -11,6 +11,7 @@ type Connection = {
   apple_id_hint?: string | null;
   calendar_id?: string | null;
   calendar_name?: string | null;
+  initial_import_completed?: boolean;
 };
 
 async function readResponse(response: Response) {
@@ -41,10 +42,12 @@ export function AppleCalendarConnection({
   token,
   items,
   testMode,
+  onSave,
 }: {
   token: string | null;
   items: HubWorkItem[];
   testMode: boolean;
+  onSave: (item: HubWorkItem) => Promise<void>;
 }) {
   const isPreviewSession = !token || token.startsWith('test-preview-');
   const [testApiToken, setTestApiToken] = useState('');
@@ -135,16 +138,35 @@ export function AppleCalendarConnection({
   };
 
   const syncSchedules = async () => {
-    if (!apiToken || !connection?.calendar_id || !schedules.length) return;
-    if (!window.confirm(`날짜가 있는 SNS 일정 ${schedules.length}개를 Apple 캘린더 “${connection.calendar_name}”에 추가하거나 갱신할까요?`)) return;
+    if (!apiToken || !connection?.calendar_id) return;
+    const firstImport = !connection.initial_import_completed;
+    const question = firstImport
+      ? `처음 연결이에요. Apple 캘린더 “${connection.calendar_name}”의 일정을 사이트로 가져올까요? 이미 이 사이트에서 Apple로 보낸 일정은 중복으로 가져오지 않아요.`
+      : `사이트의 SNS 일정 ${schedules.length}개와 Apple 캘린더 “${connection.calendar_name}”의 추가·수정 일정을 서로 반영할까요?`;
+    if (!window.confirm(question)) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      const result = await appleRequest<{ created: number; updated: number }>(apiToken, '/sync', 'POST', {
+      const result = await appleRequest<{
+        mode?: 'initial_import'; created: number; updated: number;
+        imported?: Array<HubWorkItem & { apple_uid?: string }>;
+        items?: Array<HubWorkItem & { apple_uid?: string }>;
+      }>(apiToken, '/sync', 'POST', {
         items: schedules.map(({ id, area, category, title, due, status, memo, link, channel }) => ({
           id, area, category, title, due, status, memo, link, channel,
         })),
       });
-      setMessage(`동기화 완료: 새 일정 ${result.created}개, 기존 일정 갱신 ${result.updated}개`);
+      const incoming = result.imported ?? result.items ?? [];
+      for (const incomingItem of incoming) {
+        const item = { ...incomingItem } as HubWorkItem & { apple_uid?: string };
+        delete item.apple_uid;
+        await onSave(item);
+      }
+      if (result.mode === 'initial_import') {
+        setConnection((current) => current ? { ...current, initial_import_completed: true } : current);
+        setMessage(`첫 가져오기 완료: Apple 일정 ${incoming.length}개를 사이트에 저장했어요.`);
+      } else {
+        setMessage(`양방향 동기화 완료: Apple에서 가져오거나 갱신한 일정 ${incoming.length}개, Apple에 새로 만든 일정 ${result.created}개, 수정한 일정 ${result.updated}개`);
+      }
     } catch (reason) { setError(reason instanceof Error ? reason.message : '동기화하지 못했어요.'); }
     finally { setBusy(false); }
   };
@@ -183,17 +205,17 @@ export function AppleCalendarConnection({
           <label>앱 전용 비밀번호<input type="password" autoComplete="new-password" value={appPassword} onChange={(event) => setAppPassword(event.target.value)} placeholder="xxxx-xxxx-xxxx-xxxx" required /></label>
           <button type="submit" disabled={busy || !appleId.trim() || !appPassword}><LockKeyhole size={14} />{busy ? '계정 확인 중…' : 'Apple 계정 확인'}</button>
         </form>
-        <p className="apple-sns-privacy">비밀번호는 브라우저에 저장하지 않고, 테스트 서버에 암호화해 보관합니다. Apple 계정 확인 후 달력을 선택하세요.</p>
+        <p className="apple-sns-privacy">비밀번호는 테스트 서버에 암호화해 보관합니다. 첫 동기화는 Apple 일정을 가져오고, 그다음부터 추가·수정을 양쪽에 반영해요. 사이트에서는 날짜만 보이며 삭제와 반복 일정은 자동 반영하지 않아요.</p>
         {connection?.connected && calendars.length > 0 && <div className="apple-sns-calendar-select">
-          <label>일정을 보낼 Apple 달력
+          <label>동기화할 Apple 달력
             <select value={connection.calendar_id || ''} onChange={(event) => void chooseCalendar(event.target.value)} disabled={busy}>
               <option value="">Apple 캘린더 선택</option>
               {calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
             </select>
           </label>
-          <button type="button" className="apple-sns-sync" onClick={() => void syncSchedules()} disabled={busy || !connection.calendar_id || schedules.length === 0}>
+          <button type="button" className="apple-sns-sync" onClick={() => void syncSchedules()} disabled={busy || !connection.calendar_id}>
             {busy ? <LoaderCircle className="spin" size={14} /> : <RefreshCw size={14} />}
-            SNS 일정 {schedules.length}개 동기화
+            {connection.initial_import_completed ? '양방향 동기화' : 'Apple 일정 처음 가져오기'}
           </button>
           <button type="button" className="apple-sns-disconnect" onClick={() => void disconnect()} disabled={busy}><Unplug size={13} />연결 정보 삭제</button>
         </div>}
