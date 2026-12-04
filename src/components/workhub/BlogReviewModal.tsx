@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
-import { BLOG_REVIEW_AGENCIES, BLOG_REVIEW_CATEGORIES } from './blogReviewConfig';
+import { BLOG_REVIEW_AGENCIES, BLOG_REVIEW_CATEGORIES, BLOG_REVIEW_TYPES } from './blogReviewConfig';
 
 type BlogReviewModalProps = {
   item: HubWorkItem;
@@ -37,6 +37,7 @@ export function BlogReviewModal({ item, isExisting, onClose, onSave, onDelete }:
   };
 
   const remove = async () => {
+    if (!window.confirm(`'${form.title || '이 블로그 건'}'을(를) 삭제할까요?`)) return;
     setSaving(true);
     setError('');
     try {
@@ -86,8 +87,23 @@ export function BlogReviewModal({ item, isExisting, onClose, onSave, onDelete }:
               </select>
             </label>
             <label>
+              진행 방식
+              <select value={BLOG_REVIEW_TYPES.includes(form.setup) ? form.setup : ''} onChange={(event) => put('setup', event.target.value || '미정')}>
+                <option value="">선택</option>
+                {BLOG_REVIEW_TYPES.map((type) => <option key={type}>{type}</option>)}
+              </select>
+            </label>
+            <label>
+              제공 가치 (원)
+              <input type="number" min="0" step="1000" value={form.revenue} onChange={(event) => put('revenue', event.target.value)} placeholder="예: 50000" />
+            </label>
+            <label>
               신청 링크
               <input type="url" value={form.link} onChange={(event) => put('link', event.target.value)} placeholder="https://" />
+            </label>
+            <label>
+              내 포스팅 링크
+              <input type="url" value={form.creative} onChange={(event) => put('creative', event.target.value)} placeholder="https://blog.naver.com/..." />
             </label>
           </div>
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { HubArea, HubWorkItem } from '../../types/workHub';
-import { HUB_CATEGORIES, HUB_PRIORITIES, HUB_STATUSES } from '../../workHubConfig';
+import { HUB_CATEGORIES, HUB_PRIORITIES, HUB_STATUSES, isLifeCategory, LIFE_CYCLES } from '../../workHubConfig';
 import { MarketingFieldsSection } from './MarketingFieldsSection';
 
 type WorkHubItemModalProps = {
@@ -27,6 +27,7 @@ export function WorkHubItemModal({
     setForm((prev) => ({ ...prev, [key]: value, updated: new Date().toISOString() }));
   const isCompanyMarketing = form.area === '회사' && form.category === '더샘 마케팅';
   const isEconomicInstagram = form.area === '개인' && form.category === '경제 인스타';
+  const isLife = isLifeCategory(form.area, form.category);
 
   const submit = async () => {
     if (!form.title.trim()) return;
@@ -42,6 +43,7 @@ export function WorkHubItemModal({
   };
 
   const remove = async () => {
+    if (!window.confirm(`'${form.title || '이 항목'}'을(를) 삭제할까요?`)) return;
     setSaving(true);
     setFormError('');
     try {
@@ -132,13 +134,34 @@ export function WorkHubItemModal({
               />
             </label>
             <label>
-              마감일
+              {isLife ? '결제 · 갱신일' : '마감일'}
               <input
                 type="date"
                 value={form.due}
                 onChange={(event) => put('due', event.target.value)}
               />
             </label>
+            {isLife && (
+              <>
+                <label>
+                  주기
+                  <select value={form.setup} onChange={(event) => put('setup', event.target.value)}>
+                    {LIFE_CYCLES.map((cycle) => <option key={cycle}>{cycle}</option>)}
+                  </select>
+                </label>
+                <label>
+                  예산 · 금액 (원)
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={form.spend}
+                    onChange={(event) => put('spend', event.target.value)}
+                    placeholder="예: 120000"
+                  />
+                </label>
+              </>
+            )}
             {isEconomicInstagram && (
               <label>
                 콘텐츠 형식

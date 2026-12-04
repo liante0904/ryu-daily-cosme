@@ -1,7 +1,11 @@
-import { CircleHelp, Filter, FlaskConical, Plus, Search } from 'lucide-react';
+import { useMemo } from 'react';
+import { CalendarDays, CircleHelp, Filter, FlaskConical, Plus, Search } from 'lucide-react';
 import type { HubArea, HubWorkItem } from '../../types/workHub';
-import { calcAverageMetric, HUB_STATUSES } from '../../workHubConfig';
+import type { HubDueFilter } from '../../hooks/useWorkHubNavigation';
+import { calcAverageMetric, getIsoDateInDays, HUB_STATUSES, isLifeCategory } from '../../workHubConfig';
 import { EmptyState, PriorityLabel, StatusPill } from './WorkHubBadges';
+
+const DUE_FILTERS: HubDueFilter[] = ['전체', '오늘', '마감 임박', '기한 초과'];
 
 type WorkHubTableViewProps = {
   area: HubArea;
@@ -10,8 +14,10 @@ type WorkHubTableViewProps = {
   filteredItems: HubWorkItem[];
   query: string;
   statusFilter: string;
+  dueFilter?: HubDueFilter;
   onQueryChange: (query: string) => void;
   onStatusFilterChange: (status: string) => void;
+  onDueFilterChange?: (due: HubDueFilter) => void;
   onAddNew: () => void;
   onEditItem: (item: HubWorkItem) => void;
 };
@@ -23,16 +29,52 @@ export function WorkHubTableView({
   filteredItems,
   query,
   statusFilter,
+  dueFilter = '전체',
   onQueryChange,
   onStatusFilterChange,
+  onDueFilterChange,
   onAddNew,
   onEditItem,
 }: WorkHubTableViewProps) {
   const isCompanyMarketing = category === '더샘 마케팅' && area === '회사';
   const isPersonalLab = category === '실험실' && area === '개인';
+  const isLife = isLifeCategory(area, category);
+
+  const lifeStats = useMemo(() => {
+    if (!isLife) return null;
+    const dueWeek = getIsoDateInDays(7);
+    let active = 0;
+    let upcoming = 0;
+    let budget = 0;
+    for (const item of filteredItems) {
+      if (item.status !== '완료') {
+        active += 1;
+        if (item.due && item.due <= dueWeek) upcoming += 1;
+      }
+      const amount = Number(item.spend);
+      if (amount > 0) budget += amount;
+    }
+    return { total: filteredItems.length, active, upcoming, budget };
+  }, [isLife, filteredItems]);
 
   return (
     <>
+      {isLife && lifeStats && (
+        <div className="metrics-grid">
+          {[
+            ['전체 기록', `${lifeStats.total}건`],
+            ['진행·예정', `${lifeStats.active}건`],
+            ['7일 이내 일정', `${lifeStats.upcoming}건`],
+            ['예산 · 지출 합계', `${lifeStats.budget.toLocaleString()}원`],
+          ].map(([label, value]) => (
+            <div className="metric" key={label}>
+              <small>{label}</small>
+              <b>{value}</b>
+            </div>
+          ))}
+        </div>
+      )}
+
       {isCompanyMarketing && (
         <div className="metrics-grid">
           {[
@@ -85,6 +127,22 @@ export function WorkHubTableView({
               ))}
             </select>
           </div>
+          {onDueFilterChange && (
+            <div className="filterbox">
+              <CalendarDays size={15} />
+              <select
+                aria-label="마감 기한 필터"
+                value={dueFilter}
+                onChange={(event) => onDueFilterChange(event.target.value as HubDueFilter)}
+              >
+                {DUE_FILTERS.map((option) => (
+                  <option key={option} value={option}>
+                    {option === '전체' ? '기한 전체' : option}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button className="primary-btn compact-btn" onClick={onAddNew}>
             <Plus size={16} /> 항목 추가
           </button>
@@ -94,11 +152,12 @@ export function WorkHubTableView({
           <table>
             <thead>
               <tr>
-                <th>업무</th>
+                <th>{isLife ? '항목' : '업무'}</th>
                 <th>상태</th>
-                <th>우선순위</th>
-                <th>담당자</th>
-                <th>마감일</th>
+                {!isLife && <th>우선순위</th>}
+                <th>{isLife ? '주기' : '담당자'}</th>
+                {isLife && <th>예산 · 금액</th>}
+                <th>{isLife ? '결제 · 갱신일' : '마감일'}</th>
                 {isCompanyMarketing && (
                   <>
                     <th>채널 / 소재</th>
@@ -123,10 +182,13 @@ export function WorkHubTableView({
                   <td>
                     <StatusPill status={item.status} />
                   </td>
-                  <td>
-                    <PriorityLabel priority={item.priority} />
-                  </td>
-                  <td>{item.owner || '—'}</td>
+                  {!isLife && (
+                    <td>
+                      <PriorityLabel priority={item.priority} />
+                    </td>
+                  )}
+                  <td>{isLife ? (item.setup || '미정') : (item.owner || '—')}</td>
+                  {isLife && <td>{item.spend ? `${Number(item.spend).toLocaleString()}원` : '—'}</td>}
                   <td>{item.due || '—'}</td>
                   {isCompanyMarketing && (
                     <>

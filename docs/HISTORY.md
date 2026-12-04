@@ -2,6 +2,16 @@
 
 > Git 커밋 이력을 날짜와 기능 단위로 정리한다. 개별 수정 커밋은 관련 기능 아래 묶고, 병합은 별도 항목에 기록한다. 배포 여부는 커밋 이력만으로 판단하지 않는다.
 
+## 2026-12-04 — Work Hub 카테고리 맞춤화(블로그·생활 영역) 및 UX 개선
+
+- **블로그 체험단 고도화**: `BlogReviewModal`과 `BlogReviewWorkspace`에 진행 방식(`방문형`/`배송형`/`기자단`/`기타`), 제공 가치(원), 작성 완료 내 포스팅 링크를 추가하고 상단에 이번 달 체험 건수·제공 가치 합계 요약 카드를 배치했다. 기존 `HubWorkItem` 필드(`setup`, `revenue`, `creative`)를 활용해 백엔드 스키마 변경 없이 저장한다.
+- **생활 영역(`여행·호캉스`, `집`, `차량`, `통신`) 맞춤화**: `WorkHubTableView`와 `WorkHubItemModal`에서 생활 카테고리에 진입하면 전체/진행·예정/7일 이내 일정/예산·지출 합계 요약과 주기(`setup`), 예산·금액(`spend`), 결제·갱신일(`due`) 중심 UI를 제공한다.
+- **대시보드·할 일·날짜 정합성 개선**:
+  - `workHubConfig.ts`의 `getTodayIsoDate`/`getIsoDateInDays`를 로컬 시간 기준 `toLocalIsoDate`로 통일하고 중복 정의를 제거했다.
+  - 대시보드 상단 요일을 실제 오늘 요일로 동적 표시하고, `오늘 할 일`·`마감 임박` 카드 클릭 시 실제 기한 필터(`오늘`/`마감 임박`/`기한 초과`)가 적용되도록 연결했다.
+  - `TodoWorkspace`에 미완료 우선·기한순 정렬, 완료 항목 숨기기 토글, 행별 삭제 버튼(확인 포함)을 추가하고, `WorkHubItemModal`/`BlogReviewModal` 삭제 전 확인 창을 추가했다.
+- **검증**: `npm run lint`, `tsc -p tsconfig.app.json --noEmit`, `tsc -p tsconfig.node.json --noEmit`, `vite build --configLoader runner --outDir /tmp/ryu-cosme-dist-check` 통과.
+
 ## 2026-12-02 — Apple SNS 캘린더 자동 동기화
 
 - SNS 캘린더 진입 때 자동 동기화하고, 사이트에서 일정 저장 후 짧게 기다려 다시 반영한다. API-backed 화면은 동기화 전에 최신 Work Hub 일정을 다시 읽어 다른 브라우저/기기에서 한 편집도 포함한다. 화면이 보이는 동안 최근 사용자 활동이 있으면 1분, 5분간 조용하면 3분마다 Apple 전체 달력을 확인한다.

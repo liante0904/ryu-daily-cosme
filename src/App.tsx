@@ -39,6 +39,8 @@ function App() {
     setQuery,
     statusFilter,
     setStatusFilter,
+    dueFilter,
+    setDueFilter,
     mobileNav,
     setMobileNav,
     filteredItems,
@@ -193,17 +195,21 @@ function App() {
           filteredItems={filteredItems}
           query={query}
           statusFilter={statusFilter}
+          dueFilter={dueFilter}
           testMode={testMode}
           token={token}
           syncError={syncError}
           onQueryChange={setQuery}
           onStatusFilterChange={setStatusFilter}
+          onDueFilterChange={setDueFilter}
           onReload={reloadItems}
           onEdit={setModal}
           onSave={saveItem}
+          onDelete={deleteItem}
           onAddNew={openNewItem}
-          onOpenAllTasks={(nextStatus) => {
+          onOpenAllTasks={(nextStatus, nextDue = '전체') => {
             setStatusFilter(nextStatus);
+            setDueFilter(nextDue);
             go('전체 업무');
           }}
           onOpenCategory={(nextArea: HubArea, nextCategory: string) => {

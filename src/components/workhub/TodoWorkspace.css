@@ -1,10 +1,18 @@
 .todo-workspace { background: var(--hub-card); border: 1px solid var(--hub-line); border-radius: 16px; padding: 16px; color: var(--hub-text); }
+.todo-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.todo-summary { font-size: 13px; color: var(--hub-muted); font-weight: 500; }
+.todo-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--hub-muted); cursor: pointer; user-select: none; }
+.todo-toggle input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--hub-purple); }
 .todo-scroll { overflow-x: auto; }
-.todo-table { width: 100%; border-collapse: collapse; min-width: 440px; }
+.todo-table { width: 100%; border-collapse: collapse; min-width: 480px; }
 .todo-table th, .todo-table td { padding: 12px 8px; border-bottom: 1px solid var(--hub-line); text-align: left; }
 .todo-table th { font-size: 13px; color: var(--hub-muted); font-weight: 500; }
 .todo-table th:first-child, .todo-table td:first-child { width: 48px; text-align: center; }
 .todo-table th:nth-child(2) { width: 160px; }
+.todo-delete-head, .todo-delete-cell { width: 52px; text-align: center; }
+.todo-delete-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--hub-muted); cursor: pointer; }
+.todo-delete-btn:hover:not(:disabled) { color: #c14343; background: rgba(193, 67, 67, 0.1); }
+.todo-delete-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .todo-table input:not([type=checkbox]) { width: 100%; box-sizing: border-box; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 6px; padding: 8px; font: inherit; }
 .todo-table input:not([type=checkbox]):focus { outline: 2px solid var(--hub-purple); }
 .todo-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--hub-purple); }

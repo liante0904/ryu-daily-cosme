@@ -1,5 +1,6 @@
 import { BriefcaseBusiness, CalendarDays, CircleHelp, FlaskConical, ListTodo, Sparkles } from 'lucide-react';
 import type { HubArea, HubStatus, HubWorkItem } from '../../types/workHub';
+import type { HubDueFilter } from '../../hooks/useWorkHubNavigation';
 import { getIsoDateInDays, getTodayIsoDate } from '../../workHubConfig';
 import { EmptyState, WorkRow } from './WorkHubBadges';
 
@@ -7,7 +8,7 @@ type WorkHubDashboardProps = {
   items: HubWorkItem[];
   onEditItem: (item: HubWorkItem) => void;
   onStatusChange: (item: HubWorkItem, status: HubStatus) => void;
-  onOpenAllTasks: (statusFilter: string) => void;
+  onOpenAllTasks: (statusFilter: string, dueFilter?: HubDueFilter) => void;
   onOpenCategory: (area: HubArea, category: string) => void;
 };
 
@@ -28,7 +29,7 @@ export function WorkHubDashboard({
   return (
     <>
       <div className="overview-grid">
-        <button onClick={() => onOpenAllTasks('전체')} className="overview-card">
+        <button onClick={() => onOpenAllTasks('전체', '오늘')} className="overview-card">
           <span className="overview-heading">
             <span className="overview-icon lavender">
               <ListTodo size={18} />
@@ -38,7 +39,7 @@ export function WorkHubDashboard({
           <strong>{todayItems.length}</strong>
           <small>오늘 마감 항목</small>
         </button>
-        <button onClick={() => onOpenAllTasks('보류')} className="overview-card">
+        <button onClick={() => onOpenAllTasks('보류', '전체')} className="overview-card">
           <span className="overview-heading">
             <span className="overview-icon peach">
               <CircleHelp size={18} />
@@ -48,7 +49,7 @@ export function WorkHubDashboard({
           <strong>{holdItems.length}</strong>
           <small>확인 후 다시 시작</small>
         </button>
-        <button onClick={() => onOpenAllTasks('전체')} className="overview-card">
+        <button onClick={() => onOpenAllTasks('전체', '마감 임박')} className="overview-card">
           <span className="overview-heading">
             <span className="overview-icon blue">
               <CalendarDays size={18} />

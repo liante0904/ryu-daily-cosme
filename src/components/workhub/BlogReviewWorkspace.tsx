@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ExternalLink, Plus, Search } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
-import { LEGACY_BLOG_CATEGORY } from './blogReviewConfig';
+import { toLocalIsoDate } from '../../workHubConfig';
+import { BLOG_REVIEW_TYPES, LEGACY_BLOG_CATEGORY } from './blogReviewConfig';
 import './BlogReviewWorkspace.css';
 
 type BlogReviewWorkspaceProps = {
@@ -10,13 +11,6 @@ type BlogReviewWorkspaceProps = {
   onEdit: (item: HubWorkItem) => void;
   onToggleCompleted: (item: HubWorkItem) => Promise<void>;
 };
-
-function toLocalIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 function isBlogReview(item: HubWorkItem): boolean {
   return item.area === '개인' && (item.category === '블로그' || item.category === LEGACY_BLOG_CATEGORY);
@@ -28,21 +22,42 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
   const [savingId, setSavingId] = useState('');
   const [error, setError] = useState('');
   const today = toLocalIsoDate(new Date());
+  const currentMonth = today.slice(0, 7);
   const soon = new Date();
   soon.setDate(soon.getDate() + 7);
   const soonDate = toLocalIsoDate(soon);
 
-  const records = useMemo(
-    () => items.filter(isBlogReview),
-    [items]
-  );
+  const records = useMemo(() => items.filter(isBlogReview), [items]);
+  const stats = useMemo(() => {
+    let active = 0;
+    let completed = 0;
+    let dueSoon = 0;
+    let monthCount = 0;
+    let monthValue = 0;
+    for (const item of records) {
+      const isDone = item.status === '완료';
+      if (isDone) completed += 1;
+      else {
+        active += 1;
+        if (item.due && item.due <= soonDate) dueSoon += 1;
+      }
+      const refDate = item.due || item.updated.slice(0, 10);
+      if (refDate.startsWith(currentMonth)) {
+        monthCount += 1;
+        const val = Number(item.revenue);
+        if (val > 0) monthValue += val;
+      }
+    }
+    return { active, completed, dueSoon, monthCount, monthValue };
+  }, [records, soonDate, currentMonth]);
+
   const visibleRecords = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return records
       .filter((item) => {
         const completed = item.status === '완료';
         const matchesFilter = filter === 'all' || (filter === 'completed' ? completed : !completed);
-        const haystack = `${item.title} ${item.agency} ${item.channel} ${item.attachment} ${item.memo}`.toLowerCase();
+        const haystack = `${item.title} ${item.agency} ${item.channel} ${item.setup} ${item.attachment} ${item.memo}`.toLowerCase();
         return matchesFilter && (!normalizedQuery || haystack.includes(normalizedQuery));
       })
       .sort((a, b) => {
@@ -57,12 +72,6 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
         return b.updated.localeCompare(a.updated);
       });
   }, [records, filter, query]);
-
-  const activeCount = records.filter((item) => item.status !== '완료').length;
-  const completedCount = records.length - activeCount;
-  const dueSoonCount = records.filter(
-    (item) => item.status !== '완료' && item.due && item.due <= soonDate
-  ).length;
 
   const toggleCompleted = async (item: HubWorkItem) => {
     setSavingId(item.id);
@@ -81,18 +90,23 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
       <div className="blog-review-summary">
         <div className="blog-review-summary-card">
           <span>진행 중</span>
-          <strong>{activeCount}</strong>
+          <strong>{stats.active}</strong>
           <small>아직 리뷰가 끝나지 않은 건</small>
         </div>
         <div className="blog-review-summary-card due">
           <span>기한 확인</span>
-          <strong>{dueSoonCount}</strong>
+          <strong>{stats.dueSoon}</strong>
           <small>리뷰 기한이 7일 이내이거나 지난 건</small>
         </div>
         <div className="blog-review-summary-card done">
           <span>완료</span>
-          <strong>{completedCount}</strong>
+          <strong>{stats.completed}</strong>
           <small>리뷰를 완료 처리한 건</small>
+        </div>
+        <div className="blog-review-summary-card month">
+          <span>이번 달 체험</span>
+          <strong>{stats.monthCount}건</strong>
+          <small>{stats.monthValue > 0 ? `제공 가치 ${stats.monthValue.toLocaleString()}원` : '제공 가치 입력 시 합계 표시'}</small>
         </div>
       </div>
 
@@ -135,9 +149,9 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
                 <th>리뷰 기한</th>
                 <th>업체명</th>
                 <th>대행사</th>
-                <th>분야</th>
+                <th>분야 / 방식</th>
                 <th>제공 내역</th>
-                <th>신청 링크</th>
+                <th>링크</th>
               </tr>
             </thead>
             <tbody>
@@ -145,6 +159,8 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
                 const completed = item.status === '완료';
                 const overdue = !completed && Boolean(item.due) && item.due < today;
                 const dueSoon = !completed && Boolean(item.due) && item.due >= today && item.due <= soonDate;
+                const reviewType = BLOG_REVIEW_TYPES.includes(item.setup) ? item.setup : '';
+                const value = Number(item.revenue);
                 return (
                   <tr key={item.id} className={completed ? 'completed' : ''}>
                     <td>
@@ -171,14 +187,28 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
                       </button>
                     </td>
                     <td>{item.agency || '미정'}</td>
-                    <td><span className="blog-review-category">{item.channel || '기타'}</span></td>
-                    <td className="blog-review-provided" title={item.attachment}>{item.attachment || '미정'}</td>
                     <td>
-                      {item.link ? (
-                        <a className="blog-review-link" href={item.link} target="_blank" rel="noreferrer">
-                          신청 보기 <ExternalLink size={13} />
-                        </a>
-                      ) : <span className="blog-review-muted">링크 없음</span>}
+                      <span className="blog-review-category">{item.channel || '기타'}</span>
+                      {reviewType && <span className="blog-review-type">{reviewType}</span>}
+                    </td>
+                    <td className="blog-review-provided" title={item.attachment}>
+                      {item.attachment || '미정'}
+                      {value > 0 && ` (${value.toLocaleString()}원)`}
+                    </td>
+                    <td>
+                      <div className="blog-review-links">
+                        {item.link && (
+                          <a className="blog-review-link" href={item.link} target="_blank" rel="noreferrer">
+                            신청 <ExternalLink size={12} />
+                          </a>
+                        )}
+                        {item.creative && (
+                          <a className="blog-review-link post" href={item.creative} target="_blank" rel="noreferrer">
+                            포스팅 <ExternalLink size={12} />
+                          </a>
+                        )}
+                        {!item.link && !item.creative && <span className="blog-review-muted">링크 없음</span>}
+                      </div>
                     </td>
                   </tr>
                 );

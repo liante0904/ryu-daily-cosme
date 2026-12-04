@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Plus } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
+import { toLocalIsoDate } from '../../workHubConfig';
 import { AppleCalendarConnection } from './AppleCalendarConnection';
 import './WorkHubCalendar.css';
 
@@ -18,13 +19,6 @@ type WorkHubCalendarProps = {
 };
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-
-function toLocalIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 export function WorkHubCalendar({ category, items, token = null, testMode = false, onReload = async () => undefined, onAdd, onQuickAdd, onSave, onEdit }: WorkHubCalendarProps) {
   const [month, setMonth] = useState(() => {

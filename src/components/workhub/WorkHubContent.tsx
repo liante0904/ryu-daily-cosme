@@ -1,12 +1,13 @@
 import { CircleHelp, Plus } from 'lucide-react';
 import type { HubArea, HubWorkItem } from '../../types/workHub';
+import type { HubDueFilter } from '../../hooks/useWorkHubNavigation';
 import { TodoWorkspace } from './TodoWorkspace';
 import { WorkHubDashboard } from './WorkHubDashboard';
 import { WorkHubCalendar } from './WorkHubCalendar';
 import { EconomicInstagramWorkspace } from './EconomicInstagramWorkspace';
 import { BlogReviewWorkspace } from './BlogReviewWorkspace';
 import { WorkHubTableView } from './WorkHubTableView';
-import { createBlankWorkItem } from '../../workHubConfig';
+import { createBlankWorkItem, getTodayEnglishWeekday } from '../../workHubConfig';
 
 interface WorkHubContentProps {
   area: HubArea;
@@ -16,16 +17,19 @@ interface WorkHubContentProps {
   filteredItems: HubWorkItem[];
   query: string;
   statusFilter: string;
+  dueFilter: HubDueFilter;
   testMode: boolean;
   token?: string | null;
   syncError: string | null;
   onQueryChange: (query: string) => void;
   onStatusFilterChange: (status: string) => void;
+  onDueFilterChange: (due: HubDueFilter) => void;
   onReload: () => Promise<void>;
   onEdit: (item: HubWorkItem) => void;
   onSave: (item: HubWorkItem) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   onAddNew: () => void;
-  onOpenAllTasks: (status: string) => void;
+  onOpenAllTasks: (status: string, dueFilter?: HubDueFilter) => void;
   onOpenCategory: (area: HubArea, category: string) => void;
   onStatusChange: (item: HubWorkItem, status: HubWorkItem['status']) => void;
 }
@@ -38,14 +42,17 @@ export function WorkHubContent({
   filteredItems,
   query,
   statusFilter,
+  dueFilter,
   testMode,
   token,
   syncError,
   onQueryChange,
   onStatusFilterChange,
+  onDueFilterChange,
   onReload,
   onEdit,
   onSave,
+  onDelete,
   onAddNew,
   onOpenAllTasks,
   onOpenCategory,
@@ -70,7 +77,7 @@ export function WorkHubContent({
       <div className="welcome-row">
         <div>
           <div className="eyebrow">
-            {view === '대시보드' ? 'MONDAY, YOUR SPACE' : `WORKSPACE · ${area.toUpperCase()}`}
+            {view === '대시보드' ? `${getTodayEnglishWeekday()}, YOUR SPACE` : `WORKSPACE · ${area.toUpperCase()}`}
           </div>
           <h1>{view === '대시보드' ? '안녕하세요, 지영님' : ` ${view === '목록' ? category : view}`}</h1>
           <p>
@@ -97,7 +104,7 @@ export function WorkHubContent({
           onOpenCategory={onOpenCategory}
         />
       ) : isTodo ? (
-        <TodoWorkspace items={items} onSave={onSave} />
+        <TodoWorkspace items={items} onSave={onSave} onDelete={onDelete} />
       ) : isCalendar ? (
         <WorkHubCalendar
           category={category as '캘린더' | 'SNS 캘린더'}
@@ -151,8 +158,10 @@ export function WorkHubContent({
           filteredItems={filteredItems}
           query={query}
           statusFilter={statusFilter}
+          dueFilter={dueFilter}
           onQueryChange={onQueryChange}
           onStatusFilterChange={onStatusFilterChange}
+          onDueFilterChange={onDueFilterChange}
           onAddNew={onAddNew}
           onEditItem={onEdit}
         />
