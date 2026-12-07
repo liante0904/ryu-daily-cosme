@@ -76,7 +76,7 @@ export function WorkHubSidebar({
             className={`nav-item sub ${area === '개인' && category === cat && view !== '대시보드' ? 'active' : ''}`}
             onClick={() => onSelectPersonalCategory(cat)}
           >
-            {cat === '실험실' ? <FlaskConical size={15} /> : cat === '수주함' ? <Mail size={15} /> : <span className="nav-dot" />}
+            {cat === '실험실' ? <FlaskConical size={15} /> : cat === '네이버 메일함' ? <Mail size={15} /> : <span className="nav-dot" />}
             {cat}
           </button>
         ))}

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CalendarDays, ListTodo } from 'lucide-react';
+import { CalendarDays, LayoutGrid, ListTodo } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
 import { WorkHubCalendar } from './WorkHubCalendar';
 import { WorkHubTableView } from './WorkHubTableView';
+import { InstagramFeedPreview } from './InstagramFeedPreview';
 import './EconomicInstagramWorkspace.css';
 
 type EconomicInstagramWorkspaceProps = {
@@ -10,6 +11,8 @@ type EconomicInstagramWorkspaceProps = {
   filteredItems: HubWorkItem[];
   query: string;
   statusFilter: string;
+  token?: string | null;
+  testMode?: boolean;
   onQueryChange: (query: string) => void;
   onStatusFilterChange: (status: string) => void;
   onAdd: (date: string) => void;
@@ -22,13 +25,15 @@ export function EconomicInstagramWorkspace({
   filteredItems,
   query,
   statusFilter,
+  token,
+  testMode,
   onQueryChange,
   onStatusFilterChange,
   onAdd,
   onQuickAdd,
   onEdit,
 }: EconomicInstagramWorkspaceProps) {
-  const [sheet, setSheet] = useState<'calendar' | 'list'>('calendar');
+  const [sheet, setSheet] = useState<'calendar' | 'feed' | 'list'>('calendar');
 
   return (
     <section className="instagram-workspace">
@@ -40,6 +45,14 @@ export function EconomicInstagramWorkspace({
           onClick={() => setSheet('calendar')}
         >
           <CalendarDays size={16} /> 캘린더
+        </button>
+        <button
+          className={sheet === 'feed' ? 'active' : ''}
+          role="tab"
+          aria-selected={sheet === 'feed'}
+          onClick={() => setSheet('feed')}
+        >
+          <LayoutGrid size={16} /> @studio_lamer_ 피드 미리보기
         </button>
         <button
           className={sheet === 'list' ? 'active' : ''}
@@ -59,6 +72,8 @@ export function EconomicInstagramWorkspace({
           onQuickAdd={onQuickAdd}
           onEdit={onEdit}
         />
+      ) : sheet === 'feed' ? (
+        <InstagramFeedPreview token={token} testMode={testMode} />
       ) : (
         <WorkHubTableView
           area="개인"

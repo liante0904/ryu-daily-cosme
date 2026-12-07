@@ -22,6 +22,8 @@ export interface NaverMailVerifyResponse {
   mailbox_items?: NaverMailboxOption[];
 }
 
+export type NaverMailAdCategory = 'beauty' | 'food' | 'other_ad' | 'none';
+
 export interface NaverMailMessage {
   uid: string;
   message_id: string;
@@ -32,6 +34,13 @@ export interface NaverMailMessage {
   snippet: string;
   is_sponsorship_candidate: boolean;
   matched_keywords: string[];
+  ad_category?: NaverMailAdCategory;
+}
+
+export interface NaverMailMessageDetail extends NaverMailMessage {
+  folder: string;
+  to: string;
+  body_text: string;
 }
 
 export interface NaverMailMessagesResponse {
@@ -129,6 +138,56 @@ export function getNaverMailConnection(
   signal?: AbortSignal
 ): Promise<NaverMailConnection> {
   return naverMailRequest<NaverMailConnection>(token, '/connection', { signal });
+}
+
+export function fetchNaverMailMessageDetail(
+  token: string,
+  uid: string,
+  folder = 'INBOX',
+  signal?: AbortSignal
+): Promise<NaverMailMessageDetail> {
+  const qs = new URLSearchParams({ folder });
+  return naverMailRequest<NaverMailMessageDetail>(
+    token,
+    `/messages/${encodeURIComponent(uid)}?${qs.toString()}`,
+    { signal }
+  );
+}
+
+const BEAUTY_KEYWORDS = [
+  '화장품', '코스메틱', '뷰티', '스킨케어', '메이크업', '선크림', '세럼', '앰플',
+  '크림', '토너', '클렌징', '마스크팩', '파운데이션', '쿠션', '립스틱', '틴트',
+  '피부과', '에스테틱', '클리닉', '성형외과', '리프팅', '레이저', '보톡스', '필러',
+  '올리브영', '더샘', '화해', '미용', '헤어', '향수',
+];
+const FOOD_KEYWORDS = [
+  '맛집', '음식점', '식당', '레스토랑', '카페', '베이커리', '디저트', '브런치',
+  '고기집', '삼겹살', '한우', '초밥', '스시', '오마카세', '이자카야', '술집',
+  '치킨', '피자', '파스타', '한식', '중식', '일식', '양식', '식사권', '다이닝',
+  '베이글', '커피', '와인바', '포차', '국밥', '라멘',
+];
+const OTHER_AD_KEYWORDS = [
+  '협찬', '체험단', '광고', '제안', '원고료', '캠페인', '리뷰', '브랜디드',
+  '유가', '수주', '제휴', '서포터즈', '인플루언서', '스레드', 'threads', '트위터',
+  '유튜브', 'youtube', '틱톡', 'tiktok', '릴스', '인스타', '블로그', '제품',
+  '브랜드', '공구', '공동구매', '파트너스',
+];
+
+export function classifyMailAdCategory(input: {
+  subject?: string;
+  sender?: string;
+  text?: string;
+  isSponsorship?: boolean | null;
+  adCategory?: NaverMailAdCategory;
+}): NaverMailAdCategory {
+  if (input.adCategory && input.adCategory !== 'none') return input.adCategory;
+  const haystack = `${input.subject || ''} ${input.sender || ''} ${input.text || ''}`.toLowerCase();
+  if (BEAUTY_KEYWORDS.some((kw) => haystack.includes(kw))) return 'beauty';
+  if (FOOD_KEYWORDS.some((kw) => haystack.includes(kw))) return 'food';
+  if (input.isSponsorship || OTHER_AD_KEYWORDS.some((kw) => haystack.includes(kw))) {
+    return 'other_ad';
+  }
+  return 'none';
 }
 
 export function verifyNaverMailConnection(

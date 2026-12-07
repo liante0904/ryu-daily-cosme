@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  Eye,
   FilePlus2,
   ListPlus,
   LoaderCircle,
@@ -10,6 +11,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
 import {
@@ -17,7 +19,9 @@ import {
   buildBlogItemFromTriage,
   buildTodoItemFromMail,
   buildTodoItemFromTriage,
+  classifyMailAdCategory,
   extractRegisteredMailRefs,
+  fetchNaverMailMessageDetail,
   fetchNaverMailMessages,
   fetchNaverMailTriage,
   formatMailDate,
@@ -28,9 +32,11 @@ import {
   verifyNaverMailConnection,
 } from '../../api/naverMailApi';
 import type {
+  NaverMailAdCategory,
   NaverMailboxOption,
   NaverMailConnection,
   NaverMailMessage,
+  NaverMailMessageDetail,
   NaverMailTriageCounts,
   NaverMailTriageItem,
 } from '../../api/naverMailApi';
@@ -46,6 +52,35 @@ type NaverMailWorkspaceProps = {
 
 type WorkspaceMode = 'ai' | 'live';
 type TriageFilter = 'sponsorship' | 'all' | 'pending';
+type MailCategoryFilter = 'all' | 'beauty' | 'food' | 'other_ad';
+
+const AD_CATEGORY_LABELS: Record<MailCategoryFilter, string> = {
+  all: '전체 메일함',
+  beauty: '뷰티',
+  food: '맛집',
+  other_ad: '기타 광고',
+};
+
+const AD_BADGE_LABELS: Record<NaverMailAdCategory, string> = {
+  beauty: '뷰티',
+  food: '맛집',
+  other_ad: '기타 광고',
+  none: '일반',
+};
+
+interface SelectedMailPreview {
+  uid: string;
+  folder: string;
+  subject: string;
+  senderName: string;
+  senderEmail: string;
+  receivedAt: string;
+  snippet: string;
+  adCategory: NaverMailAdCategory;
+  blogDraft: HubWorkItem;
+  todoDraft: HubWorkItem;
+  todoKey: string;
+}
 
 const EMPTY_COUNTS: NaverMailTriageCounts = {
   total: 0,
@@ -78,8 +113,13 @@ export function NaverMailWorkspace({
   ]);
   const [folder, setFolder] = useState('INBOX');
   const [limit, setLimit] = useState(30);
-  const [sponsorshipOnly, setSponsorshipOnly] = useState(true);
-  const [triageFilter, setTriageFilter] = useState<TriageFilter>('sponsorship');
+  const [sponsorshipOnly, setSponsorshipOnly] = useState(false);
+  const [triageFilter, setTriageFilter] = useState<TriageFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<MailCategoryFilter>('all');
+  const [selectedMail, setSelectedMail] = useState<SelectedMailPreview | null>(null);
+  const [mailDetail, setMailDetail] = useState<NaverMailMessageDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<NaverMailMessage[]>([]);
   const [triageItems, setTriageItems] = useState<NaverMailTriageItem[]>([]);
@@ -233,9 +273,55 @@ export function NaverMailWorkspace({
     }
   };
 
+  const openMailDetail = useCallback(
+    async (preview: SelectedMailPreview) => {
+      setSelectedMail(preview);
+      setMailDetail(null);
+      setDetailError('');
+      if (!token || isPreviewSession || !preview.uid) return;
+      setDetailLoading(true);
+      try {
+        const detail = await fetchNaverMailMessageDetail(token, preview.uid, preview.folder || 'INBOX');
+        setMailDetail(detail);
+      } catch (reason) {
+        setDetailError(
+          reason instanceof Error ? reason.message : '메일 전체 본문을 불러오지 못했습니다.'
+        );
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [token, isPreviewSession]
+  );
+
+  const triageWithCategory = useMemo(
+    () =>
+      triageItems.map((item) => ({
+        item,
+        adCategory: classifyMailAdCategory({
+          subject: item.subject,
+          sender: `${item.sender_name} ${item.sender_email}`,
+          text: `${item.summary} ${item.extracted.title || ''} ${item.extracted.agency || ''} ${item.snippet}`,
+          isSponsorship: item.is_sponsorship,
+        }),
+      })),
+    [triageItems]
+  );
+
+  const triageCategoryCounts = useMemo(() => {
+    const counts = { all: triageWithCategory.length, beauty: 0, food: 0, other_ad: 0 };
+    for (const entry of triageWithCategory) {
+      if (entry.adCategory === 'beauty') counts.beauty += 1;
+      else if (entry.adCategory === 'food') counts.food += 1;
+      else if (entry.adCategory === 'other_ad') counts.other_ad += 1;
+    }
+    return counts;
+  }, [triageWithCategory]);
+
   const visibleTriage = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return triageItems.filter((item) => {
+    return triageWithCategory.filter(({ item, adCategory }) => {
+      if (categoryFilter !== 'all' && adCategory !== categoryFilter) return false;
       if (triageFilter === 'sponsorship' && !(item.status === 'verified' && item.is_sponsorship)) {
         return false;
       }
@@ -245,7 +331,7 @@ export function NaverMailWorkspace({
         .toLowerCase()
         .includes(q);
     });
-  }, [triageItems, triageFilter, query]);
+  }, [triageWithCategory, categoryFilter, triageFilter, query]);
 
   const liveStats = useMemo(() => {
     let candidates = 0;
@@ -257,15 +343,43 @@ export function NaverMailWorkspace({
     return { total: messages.length, candidates, registered };
   }, [messages, registeredRefs]);
 
+  const messagesWithCategory = useMemo(
+    () =>
+      messages.map((msg) => ({
+        msg,
+        adCategory: classifyMailAdCategory({
+          subject: msg.subject,
+          sender: `${msg.sender_name} ${msg.sender_email}`,
+          text: `${msg.snippet} ${msg.matched_keywords.join(' ')}`,
+          isSponsorship: msg.is_sponsorship_candidate,
+          adCategory: msg.ad_category,
+        }),
+      })),
+    [messages]
+  );
+
+  const liveCategoryCounts = useMemo(() => {
+    const counts = { all: messagesWithCategory.length, beauty: 0, food: 0, other_ad: 0 };
+    for (const entry of messagesWithCategory) {
+      if (entry.adCategory === 'beauty') counts.beauty += 1;
+      else if (entry.adCategory === 'food') counts.food += 1;
+      else if (entry.adCategory === 'other_ad') counts.other_ad += 1;
+    }
+    return counts;
+  }, [messagesWithCategory]);
+
   const visibleMessages = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return messages;
-    return messages.filter((msg) =>
-      `${msg.subject} ${msg.sender_name} ${msg.sender_email} ${msg.snippet} ${msg.matched_keywords.join(' ')}`
+    return messagesWithCategory.filter(({ msg, adCategory }) => {
+      if (categoryFilter !== 'all' && adCategory !== categoryFilter) return false;
+      if (!q) return true;
+      return `${msg.subject} ${msg.sender_name} ${msg.sender_email} ${msg.snippet} ${msg.matched_keywords.join(' ')}`
         .toLowerCase()
-        .includes(q)
-    );
-  }, [messages, query]);
+        .includes(q);
+    });
+  }, [messagesWithCategory, categoryFilter, query]);
+
+  const activeCategoryCounts = mode === 'ai' ? triageCategoryCounts : liveCategoryCounts;
 
   if (isPreviewSession) {
     return (
@@ -274,13 +388,13 @@ export function NaverMailWorkspace({
           <div className="naver-mail-connector-head">
             <span>
               <Mail size={17} />
-              <b>네이버 메일 수주함 연동</b>
+              <b>네이버 메일함 연동</b>
             </span>
           </div>
           <p className="naver-mail-desc">
             {testMode
               ? '테스트 모드(로그인 없이 입장)에서는 네이버 메일 IMAP에 접근할 수 없습니다. 실제 업무 허브 계정으로 로그인해 주세요.'
-              : '네이버 메일 수주함을 조회하려면 업무 허브에 로그인해 주세요.'}
+              : '네이버 메일함을 조회하려면 업무 허브에 로그인해 주세요.'}
           </p>
         </div>
       </section>
@@ -353,7 +467,7 @@ export function NaverMailWorkspace({
           className={mode === 'ai' ? 'active' : ''}
           onClick={() => setMode('ai')}
         >
-          <Sparkles size={14} /> AI 수주함 (2주 캐시 · {triageCounts.sponsorship}건)
+          <Sparkles size={14} /> AI 메일 분류 (2주 캐시 · {triageCounts.total}건)
         </button>
         <button
           type="button"
@@ -364,6 +478,22 @@ export function NaverMailWorkspace({
         >
           <RefreshCw size={14} /> 실시간 IMAP 조회
         </button>
+      </div>
+
+      <div className="naver-mail-category-tabs" role="tablist" aria-label="메일 분류">
+        {(['all', 'beauty', 'food', 'other_ad'] as MailCategoryFilter[]).map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === cat}
+            className={categoryFilter === cat ? 'active' : ''}
+            onClick={() => setCategoryFilter(cat)}
+          >
+            <span>{AD_CATEGORY_LABELS[cat]}</span>
+            <b>{activeCategoryCounts[cat]}</b>
+          </button>
+        ))}
       </div>
 
       {mode === 'ai' ? (
@@ -447,18 +577,48 @@ export function NaverMailWorkspace({
                       : '선택한 필터 조건에 맞는 메일이 없습니다.'}
                 </div>
               ) : (
-                visibleTriage.map((item) => {
+                visibleTriage.map(({ item, adCategory }) => {
                   const isRegistered = registeredRefs.has(item.mail_key);
                   const ext = item.extracted || {};
                   const valueNum = Number((ext.revenue || '').replace(/[^0-9]/g, ''));
+                  const openPreview = () =>
+                    void openMailDetail({
+                      uid: item.uid,
+                      folder: item.folder || 'INBOX',
+                      subject: ext.title || item.subject,
+                      senderName: item.sender_name,
+                      senderEmail: item.sender_email,
+                      receivedAt: item.received_at,
+                      snippet: item.snippet,
+                      adCategory,
+                      blogDraft: buildBlogItemFromTriage(item),
+                      todoDraft: buildTodoItemFromTriage(item),
+                      todoKey: item.mail_key,
+                    });
                   return (
                     <article
                       key={item.mail_key}
-                      className={`naver-mail-item ${isRegistered ? 'registered' : ''}`}
+                      className={`naver-mail-item clickable ${isRegistered ? 'registered' : ''}`}
                     >
-                      <div className="naver-mail-item-main">
+                      <div
+                        className="naver-mail-item-main"
+                        role="button"
+                        tabIndex={0}
+                        onClick={openPreview}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openPreview();
+                          }
+                        }}
+                      >
                         <div className="naver-mail-item-top">
                           <h3>{ext.title || item.subject}</h3>
+                          {adCategory !== 'none' && (
+                            <span className={`naver-mail-badge ad-${adCategory}`}>
+                              {AD_BADGE_LABELS[adCategory]}
+                            </span>
+                          )}
                           {item.status === 'verified' && item.is_sponsorship && (
                             <span className="naver-mail-badge candidate">
                               AI 수주 · {CONFIDENCE_LABEL[item.confidence] || '보통'}
@@ -640,17 +800,47 @@ export function NaverMailWorkspace({
                       : '표시할 메일이 없습니다.'}
                 </div>
               ) : (
-                visibleMessages.map((msg) => {
+                visibleMessages.map(({ msg, adCategory }) => {
                   const ref = mailRefKey(msg);
                   const isRegistered = registeredRefs.has(ref);
+                  const openPreview = () =>
+                    void openMailDetail({
+                      uid: msg.uid,
+                      folder,
+                      subject: msg.subject,
+                      senderName: msg.sender_name,
+                      senderEmail: msg.sender_email,
+                      receivedAt: msg.received_at,
+                      snippet: msg.snippet,
+                      adCategory,
+                      blogDraft: buildBlogItemFromMail(msg),
+                      todoDraft: buildTodoItemFromMail(msg),
+                      todoKey: ref,
+                    });
                   return (
                     <article
                       key={`${msg.uid}-${msg.message_id}`}
-                      className={`naver-mail-item ${isRegistered ? 'registered' : ''}`}
+                      className={`naver-mail-item clickable ${isRegistered ? 'registered' : ''}`}
                     >
-                      <div className="naver-mail-item-main">
+                      <div
+                        className="naver-mail-item-main"
+                        role="button"
+                        tabIndex={0}
+                        onClick={openPreview}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openPreview();
+                          }
+                        }}
+                      >
                         <div className="naver-mail-item-top">
                           <h3>{msg.subject}</h3>
+                          {adCategory !== 'none' && (
+                            <span className={`naver-mail-badge ad-${adCategory}`}>
+                              {AD_BADGE_LABELS[adCategory]}
+                            </span>
+                          )}
                           {msg.is_sponsorship_candidate && (
                             <span className="naver-mail-badge candidate">키워드 후보</span>
                           )}
@@ -681,6 +871,13 @@ export function NaverMailWorkspace({
                       <div className="naver-mail-item-actions">
                         <button
                           type="button"
+                          className="secondary-btn"
+                          onClick={openPreview}
+                        >
+                          <Eye size={14} /> 전체 보기
+                        </button>
+                        <button
+                          type="button"
                           className="primary-btn"
                           onClick={() => onEdit(buildBlogItemFromMail(msg))}
                         >
@@ -709,6 +906,101 @@ export function NaverMailWorkspace({
             </div>
           </div>
         </>
+      )}
+
+      {selectedMail && (
+        <div
+          className="naver-mail-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="메일 전체 내용"
+          onClick={() => setSelectedMail(null)}
+        >
+          <div className="naver-mail-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="naver-mail-modal-head">
+              <div>
+                <div className="naver-mail-modal-badges">
+                  {selectedMail.adCategory !== 'none' && (
+                    <span className={`naver-mail-badge ad-${selectedMail.adCategory}`}>
+                      {AD_BADGE_LABELS[selectedMail.adCategory]}
+                    </span>
+                  )}
+                  <time>{formatMailDate(mailDetail?.received_at || selectedMail.receivedAt)}</time>
+                </div>
+                <h3>{mailDetail?.subject || selectedMail.subject}</h3>
+                <p className="naver-mail-modal-sender">
+                  보낸 사람: {mailDetail?.sender_name || selectedMail.senderName}
+                  {(mailDetail?.sender_email || selectedMail.senderEmail) &&
+                  (mailDetail?.sender_email || selectedMail.senderEmail) !==
+                    (mailDetail?.sender_name || selectedMail.senderName)
+                    ? ` <${mailDetail?.sender_email || selectedMail.senderEmail}>`
+                    : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="naver-mail-modal-close"
+                aria-label="닫기"
+                onClick={() => setSelectedMail(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="naver-mail-modal-body">
+              {detailLoading ? (
+                <div className="naver-mail-empty">
+                  <LoaderCircle size={18} className="spin" /> 메일 전체 본문을 불러오는 중입니다…
+                </div>
+              ) : detailError ? (
+                <>
+                  <p className="naver-mail-error" role="alert">
+                    {detailError}
+                  </p>
+                  <pre className="naver-mail-fulltext">{selectedMail.snippet || '본문 내용이 없습니다.'}</pre>
+                </>
+              ) : (
+                <pre className="naver-mail-fulltext">
+                  {mailDetail?.body_text || selectedMail.snippet || '본문 내용이 없습니다.'}
+                </pre>
+              )}
+            </div>
+
+            <div className="naver-mail-modal-foot">
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={() => {
+                  onEdit(selectedMail.blogDraft);
+                  setSelectedMail(null);
+                }}
+              >
+                <FilePlus2 size={14} /> 블로그 등록
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                disabled={addingKey === selectedMail.todoKey}
+                onClick={() =>
+                  void handleQuickAddTodo(
+                    selectedMail.todoKey,
+                    selectedMail.subject,
+                    selectedMail.todoDraft
+                  )
+                }
+              >
+                <ListPlus size={14} /> 할 일 추가
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setSelectedMail(null)}
+              >
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

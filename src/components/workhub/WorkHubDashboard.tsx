@@ -127,16 +127,19 @@ export function WorkHubDashboard({
               {items.filter((item) => item.category === '더샘 마케팅').length}개 →
             </span>
           </button>
-          <button onClick={() => onOpenCategory('개인', '콘텐츠 제작')}>
+          <button onClick={() => onOpenCategory('개인', '레퍼런스')}>
             <span className="quick-icon peach">
               <Sparkles size={17} />
             </span>
-            <b>콘텐츠 제작</b>
-            <small>블로그와 릴스 아이디어</small>
+            <b>레퍼런스</b>
+            <small>릴스 · 카드뉴스 분석 모음</small>
             <span className="quick-count">
               {
                 items.filter(
-                  (item) => item.category === '콘텐츠 제작' || item.category === '블로그·릴스 아이디어'
+                  (item) =>
+                    item.category === '레퍼런스' ||
+                    item.category === '콘텐츠 제작' ||
+                    item.category === '블로그·릴스 아이디어'
                 ).length
               }
               개 →
