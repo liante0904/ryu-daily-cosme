@@ -10,10 +10,16 @@ export interface NaverMailConnection {
   imap_port: number;
 }
 
+export interface NaverMailboxOption {
+  id: string;
+  label: string;
+}
+
 export interface NaverMailVerifyResponse {
   connected: boolean;
   email_hint: string;
   mailboxes: string[];
+  mailbox_items?: NaverMailboxOption[];
 }
 
 export interface NaverMailMessage {

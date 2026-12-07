@@ -28,6 +28,7 @@ import {
   verifyNaverMailConnection,
 } from '../../api/naverMailApi';
 import type {
+  NaverMailboxOption,
   NaverMailConnection,
   NaverMailMessage,
   NaverMailTriageCounts,
@@ -72,7 +73,9 @@ export function NaverMailWorkspace({
   const [mode, setMode] = useState<WorkspaceMode>('ai');
   const [connection, setConnection] = useState<NaverMailConnection | null>(null);
   const [verified, setVerified] = useState(false);
-  const [mailboxes, setMailboxes] = useState<string[]>(['INBOX']);
+  const [mailboxes, setMailboxes] = useState<NaverMailboxOption[]>([
+    { id: 'INBOX', label: '받은메일함 (INBOX)' },
+  ]);
   const [folder, setFolder] = useState('INBOX');
   const [limit, setLimit] = useState(30);
   const [sponsorshipOnly, setSponsorshipOnly] = useState(true);
@@ -167,7 +170,11 @@ export function NaverMailWorkspace({
     try {
       const result = await verifyNaverMailConnection(token);
       setVerified(result.connected);
-      if (result.mailboxes.length > 0) setMailboxes(result.mailboxes);
+      if (result.mailbox_items && result.mailbox_items.length > 0) {
+        setMailboxes(result.mailbox_items);
+      } else if (result.mailboxes.length > 0) {
+        setMailboxes(result.mailboxes.map((id) => ({ id, label: id })));
+      }
       setStatusMessage(
         `네이버 IMAP 연결 확인 완료 (${result.email_hint} · 메일함 ${result.mailboxes.length}개)`
       );
@@ -577,11 +584,11 @@ export function NaverMailWorkspace({
                 onChange={(event) => setFolder(event.target.value)}
                 disabled={loading}
               >
-                {mailboxes.map((box) => (
-                  <option key={box} value={box}>
-                    {box}
-                  </option>
-                ))}
+            {mailboxes.map((box) => (
+              <option key={box.id} value={box.id}>
+                {box.label}
+              </option>
+            ))}
               </select>
 
               <select
