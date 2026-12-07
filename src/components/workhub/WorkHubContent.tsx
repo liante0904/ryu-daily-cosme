@@ -6,6 +6,7 @@ import { WorkHubDashboard } from './WorkHubDashboard';
 import { WorkHubCalendar } from './WorkHubCalendar';
 import { EconomicInstagramWorkspace } from './EconomicInstagramWorkspace';
 import { BlogReviewWorkspace } from './BlogReviewWorkspace';
+import { NaverMailWorkspace } from './NaverMailWorkspace';
 import { WorkHubTableView } from './WorkHubTableView';
 import { createBlankWorkItem, getTodayEnglishWeekday } from '../../workHubConfig';
 
@@ -63,6 +64,7 @@ export function WorkHubContent({
     view === '목록' && area === '개인' && (category === '캘린더' || category === 'SNS 캘린더');
   const isEconomicInstagram = view === '목록' && area === '개인' && category === '경제 인스타';
   const isBlogWorkspace = view === '목록' && area === '개인' && category === '블로그';
+  const isNaverMail = view === '목록' && area === '개인' && category === '수주함';
 
   return (
     <section className="hub-content">
@@ -85,10 +87,12 @@ export function WorkHubContent({
               ? '오늘의 흐름을 확인하고, 중요한 일부터 시작해 보세요.'
               : isEconomicInstagram
                 ? '콘텐츠 일정을 달력에 바로 적고 업로드 계획을 관리해 보세요.'
-                : '업무와 기록을 한곳에서 정리하고 바로 업데이트하세요.'}
+                : isNaverMail
+                  ? '네이버 메일에서 수주·협찬 후보를 확인하고 블로그나 할 일로 바로 등록하세요.'
+                  : '업무와 기록을 한곳에서 정리하고 바로 업데이트하세요.'}
           </p>
         </div>
-        {!isTodo && !isCalendar && !isEconomicInstagram && !isBlogWorkspace && (
+        {!isTodo && !isCalendar && !isEconomicInstagram && !isBlogWorkspace && !isNaverMail && (
           <button className="primary-btn" onClick={onAddNew}>
             <Plus size={17} /> 새 항목
           </button>
@@ -149,6 +153,14 @@ export function WorkHubContent({
               updated: new Date().toISOString(),
             });
           }}
+        />
+      ) : isNaverMail ? (
+        <NaverMailWorkspace
+          items={items}
+          token={token}
+          testMode={testMode}
+          onEdit={onEdit}
+          onSave={onSave}
         />
       ) : (
         <WorkHubTableView
