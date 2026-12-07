@@ -34,6 +34,55 @@ export interface NaverMailMessagesResponse {
   messages: NaverMailMessage[];
 }
 
+export interface NaverMailTriageExtracted {
+  title?: string;
+  agency?: string;
+  due?: string;
+  channel?: string;
+  setup?: string;
+  revenue?: string;
+  attachment?: string;
+  link?: string;
+}
+
+export interface NaverMailTriageItem {
+  mail_key: string;
+  uid: string;
+  folder: string;
+  subject: string;
+  sender_name: string;
+  sender_email: string;
+  received_at: string;
+  snippet: string;
+  status: 'queued' | 'analyzing' | 'verified' | 'failed';
+  is_sponsorship: boolean | null;
+  confidence: string;
+  summary: string;
+  extracted: NaverMailTriageExtracted;
+  updated_at: string;
+}
+
+export interface NaverMailTriageCounts {
+  total: number;
+  verified: number;
+  sponsorship: number;
+  non_sponsorship: number;
+  pending: number;
+  failed: number;
+}
+
+export interface NaverMailTriageResponse {
+  counts: NaverMailTriageCounts;
+  items: NaverMailTriageItem[];
+}
+
+export interface NaverMailTriageSyncResponse {
+  fetched: number;
+  queued_new: number;
+  already_cached: number;
+  pending_total: number;
+}
+
 export interface FetchNaverMailParams {
   folder?: string;
   limit?: number;
@@ -106,6 +155,51 @@ export function fetchNaverMailMessages(
     `/messages${qs ? `?${qs}` : ''}`,
     { signal }
   );
+}
+
+export function syncNaverMailTriage(
+  token: string,
+  params: { folder?: string; days?: number; limit?: number } = {},
+  signal?: AbortSignal
+): Promise<NaverMailTriageSyncResponse> {
+  const query = new URLSearchParams();
+  if (params.folder) query.set('folder', params.folder);
+  if (params.days) query.set('days', String(params.days));
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return naverMailRequest<NaverMailTriageSyncResponse>(
+    token,
+    `/triage/sync${qs ? `?${qs}` : ''}`,
+    { method: 'POST', signal }
+  );
+}
+
+export function fetchNaverMailTriage(
+  token: string,
+  params: { onlySponsorship?: boolean; limit?: number } = {},
+  signal?: AbortSignal
+): Promise<NaverMailTriageResponse> {
+  const query = new URLSearchParams();
+  if (typeof params.onlySponsorship === 'boolean') {
+    query.set('only_sponsorship', String(params.onlySponsorship));
+  }
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return naverMailRequest<NaverMailTriageResponse>(
+    token,
+    `/triage${qs ? `?${qs}` : ''}`,
+    { signal }
+  );
+}
+
+export function retryFailedNaverMailTriage(
+  token: string,
+  signal?: AbortSignal
+): Promise<{ requeued: number }> {
+  return naverMailRequest<{ requeued: number }>(token, '/triage/retry-failed', {
+    method: 'POST',
+    signal,
+  });
 }
 
 export function mailRefKey(msg: Pick<NaverMailMessage, 'uid' | 'message_id'>): string {
@@ -181,5 +275,46 @@ export function buildTodoItemFromMail(msg: NaverMailMessage): HubWorkItem {
     title: `[메일] ${msg.subject}`,
     due: extractIsoDateFromText(`${msg.subject} ${msg.snippet}`),
     memo: buildMailMemo(msg),
+  };
+}
+
+export function buildBlogItemFromTriage(item: NaverMailTriageItem): HubWorkItem {
+  const base = createBlankWorkItem('개인', '블로그');
+  const ext = item.extracted || {};
+  const memoLines = [
+    item.summary ? `AI 요약: ${item.summary}` : '',
+    `발신: ${item.sender_name || item.sender_email || '발신자 미상'}`,
+    `수신: ${formatMailDate(item.received_at)}`,
+    item.snippet ? `\n${item.snippet}` : '',
+    `\n[naver-mail:${item.mail_key}]`,
+  ].filter(Boolean);
+  return {
+    ...base,
+    title: ext.title || item.subject,
+    agency: ext.agency || item.sender_name || item.sender_email || '',
+    due: ext.due || extractIsoDateFromText(`${item.subject} ${item.snippet}`),
+    channel: ext.channel || '',
+    setup: ext.setup || '미정',
+    revenue: ext.revenue ? ext.revenue.replace(/[^0-9]/g, '') : '',
+    attachment: ext.attachment || '',
+    link: ext.link || '',
+    memo: memoLines.join('\n'),
+  };
+}
+
+export function buildTodoItemFromTriage(item: NaverMailTriageItem): HubWorkItem {
+  const base = createBlankWorkItem('개인', '해야 할 일');
+  const ext = item.extracted || {};
+  const memoLines = [
+    item.summary ? `AI 요약: ${item.summary}` : '',
+    `발신: ${item.sender_name || item.sender_email || '발신자 미상'}`,
+    item.snippet ? `\n${item.snippet}` : '',
+    `\n[naver-mail:${item.mail_key}]`,
+  ].filter(Boolean);
+  return {
+    ...base,
+    title: `[수주] ${ext.title || item.subject}`,
+    due: ext.due || extractIsoDateFromText(`${item.subject} ${item.snippet}`),
+    memo: memoLines.join('\n'),
   };
 }

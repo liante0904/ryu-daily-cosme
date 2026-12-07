@@ -6,10 +6,15 @@
 .naver-mail-connector-head b{font-size:13px}
 .naver-mail-connector-head em{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;background:#f1effb;color:#604bb7;font-size:10px;font-style:normal;font-weight:700}
 .naver-mail-connector-head em.verified{background:#eaf7ef;color:#2f7d5b}
+.naver-mail-connector-head em.analyzing{background:#fff3e6;color:#b66d2d}
 .naver-mail-connector-actions{display:flex;align-items:center;gap:8px}
 .naver-mail-desc{margin:0;color:#777080;font-size:11px;line-height:1.5}
 .naver-mail-status{margin:0;color:#2f7d5b;font-size:11px;font-weight:600}
 .naver-mail-error{margin:0;color:#a84945;font-size:11px;font-weight:600}
+
+.naver-mail-mode-tabs{display:flex;align-items:center;gap:6px}
+.naver-mail-mode-tabs button{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border:1px solid var(--hub-line);border-radius:9px;background:#fff;color:#6c6d80;font-size:11px;font-weight:700;cursor:pointer}
+.naver-mail-mode-tabs button.active{border-color:#6d55ca;background:#f4f1fd;color:#5a43b8}
 
 .naver-mail-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .naver-mail-summary-card{display:grid;gap:3px;min-height:90px;padding:14px 16px;background:#fff;border:1px solid var(--hub-line);border-radius:11px;box-shadow:var(--hub-shadow)}
@@ -40,6 +45,10 @@
 .naver-mail-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}
 .naver-mail-badge.candidate{background:#fff3e6;color:#b66d2d}
 .naver-mail-badge.registered{background:#eaf7ef;color:#2f7d5b}
+.naver-mail-badge.muted{background:#f1f2f6;color:#7a7c8f}
+.naver-mail-badge.analyzing{background:#f1effb;color:#604bb7}
+.naver-mail-badge.failed{background:#fdeeee;color:#b44545}
+.naver-mail-ai-summary{margin:3px 0 0;padding:7px 10px;border-radius:8px;background:#f7f5fc;color:#40375c;font-size:11px;line-height:1.45;font-weight:500}
 .naver-mail-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:#77788a}
 .naver-mail-meta time{font-variant-numeric:tabular-nums;color:#9394a6}
 .naver-mail-snippet{margin:2px 0 0;font-size:11px;color:#55566a;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
