@@ -122,6 +122,10 @@ export function NaverMailWorkspace({
   const [detailError, setDetailError] = useState('');
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<NaverMailMessage[]>([]);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [totalMailCount, setTotalMailCount] = useState(0);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [triageItems, setTriageItems] = useState<NaverMailTriageItem[]>([]);
   const [triageCounts, setTriageCounts] = useState<NaverMailTriageCounts>(EMPTY_COUNTS);
   const [loading, setLoading] = useState(false);
@@ -147,12 +151,25 @@ export function NaverMailWorkspace({
   }, [token, isPreviewSession]);
 
   const loadMessages = useCallback(
-    async (nextFolder: string, nextLimit: number, nextSponsorshipOnly: boolean) => {
+    async (
+      nextFolder: string,
+      nextLimit: number,
+      nextSponsorshipOnly: boolean,
+      options: { offset?: number; append?: boolean } = {}
+    ) => {
       if (!token || isPreviewSession) return;
-      fetchAbortRef.current?.abort();
+      const offset = options.offset ?? 0;
+      const append = options.append ?? false;
+      if (!append) {
+        fetchAbortRef.current?.abort();
+      }
       const controller = new AbortController();
-      fetchAbortRef.current = controller;
-      setLoading(true);
+      if (!append) {
+        fetchAbortRef.current = controller;
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
       setError('');
       try {
         const result = await fetchNaverMailMessages(
@@ -160,17 +177,27 @@ export function NaverMailWorkspace({
           {
             folder: nextFolder,
             limit: nextLimit,
+            offset,
             sponsorshipOnly: nextSponsorshipOnly,
             includeBody: true,
           },
           controller.signal
         );
-        setMessages(result.messages);
+        setTotalMailCount(result.total_count ?? result.count);
+        setNextOffset(result.next_offset ?? offset + result.messages.length);
+        setHasMoreMessages(Boolean(result.has_more));
+        setMessages((prev) => {
+          if (!append) return result.messages;
+          const seen = new Set(prev.map((m) => `${m.uid}:${m.message_id}`));
+          const extra = result.messages.filter((m) => !seen.has(`${m.uid}:${m.message_id}`));
+          return [...prev, ...extra];
+        });
       } catch (reason) {
         if (reason instanceof DOMException && reason.name === 'AbortError') return;
         setError(reason instanceof Error ? reason.message : '메일을 불러오지 못했습니다.');
       } finally {
-        if (fetchAbortRef.current === controller) setLoading(false);
+        if (!append && fetchAbortRef.current === controller) setLoading(false);
+        if (append) setLoadingMore(false);
       }
     },
     [token, isPreviewSession]
@@ -904,6 +931,30 @@ export function NaverMailWorkspace({
                 })
               )}
             </div>
+
+            {hasMoreMessages && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  disabled={loadingMore || loading}
+                  onClick={() =>
+                    void loadMessages(folder, limit, sponsorshipOnly, {
+                      offset: nextOffset,
+                      append: true,
+                    })
+                  }
+                >
+                  {loadingMore ? (
+                    <LoaderCircle size={14} className="spin" />
+                  ) : (
+                    <RefreshCw size={14} />
+                  )}
+                  이전 메일 더 불러오기 ({messages.length}
+                  {totalMailCount > 0 ? ` / 전체 ${totalMailCount}건` : '건 조회됨'})
+                </button>
+              </div>
+            )}
           </div>
         </>
       )}

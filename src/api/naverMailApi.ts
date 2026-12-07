@@ -46,6 +46,10 @@ export interface NaverMailMessageDetail extends NaverMailMessage {
 export interface NaverMailMessagesResponse {
   folder: string;
   count: number;
+  total_count?: number;
+  offset?: number;
+  next_offset?: number;
+  has_more?: boolean;
   messages: NaverMailMessage[];
 }
 
@@ -101,6 +105,7 @@ export interface NaverMailTriageSyncResponse {
 export interface FetchNaverMailParams {
   folder?: string;
   limit?: number;
+  offset?: number;
   sponsorshipOnly?: boolean;
   includeBody?: boolean;
 }
@@ -208,6 +213,9 @@ export function fetchNaverMailMessages(
   const query = new URLSearchParams();
   if (params.folder) query.set('folder', params.folder);
   if (params.limit) query.set('limit', String(params.limit));
+  if (typeof params.offset === 'number' && params.offset > 0) {
+    query.set('offset', String(params.offset));
+  }
   if (typeof params.sponsorshipOnly === 'boolean') {
     query.set('sponsorship_only', String(params.sponsorshipOnly));
   }
