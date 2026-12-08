@@ -150,6 +150,9 @@ export function WorkHubContent({
       ) : isBlogWorkspace ? (
         <BlogReviewWorkspace
           items={items}
+          token={token}
+          testMode={testMode}
+          onReload={onReload}
           onAdd={() => onEdit(createBlankWorkItem('개인', '블로그'))}
           onEdit={(item) => onEdit({ ...item, area: '개인', category: '블로그' })}
           onToggleCompleted={async (item) => {

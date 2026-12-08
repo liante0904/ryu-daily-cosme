@@ -3,10 +3,14 @@ import { ExternalLink, Plus, Search } from 'lucide-react';
 import type { HubWorkItem } from '../../types/workHub';
 import { toLocalIsoDate } from '../../workHubConfig';
 import { BLOG_REVIEW_TYPES, LEGACY_BLOG_CATEGORY } from './blogReviewConfig';
+import { BlogReviewMemoPanel } from './BlogReviewMemoPanel';
 import './BlogReviewWorkspace.css';
 
 type BlogReviewWorkspaceProps = {
   items: HubWorkItem[];
+  token?: string | null;
+  testMode: boolean;
+  onReload: () => Promise<void>;
   onAdd: () => void;
   onEdit: (item: HubWorkItem) => void;
   onToggleCompleted: (item: HubWorkItem) => Promise<void>;
@@ -16,7 +20,7 @@ function isBlogReview(item: HubWorkItem): boolean {
   return item.area === '개인' && (item.category === '블로그' || item.category === LEGACY_BLOG_CATEGORY);
 }
 
-export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }: BlogReviewWorkspaceProps) {
+export function BlogReviewWorkspace({ items, token, testMode, onReload, onAdd, onEdit, onToggleCompleted }: BlogReviewWorkspaceProps) {
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('active');
   const [query, setQuery] = useState('');
   const [savingId, setSavingId] = useState('');
@@ -109,6 +113,8 @@ export function BlogReviewWorkspace({ items, onAdd, onEdit, onToggleCompleted }:
           <small>{stats.monthValue > 0 ? `제공 가치 ${stats.monthValue.toLocaleString()}원` : '제공 가치 입력 시 합계 표시'}</small>
         </div>
       </div>
+
+      <BlogReviewMemoPanel token={token} testMode={testMode} onApplied={onReload} />
 
       <div className="panel blog-review-panel">
         <div className="blog-review-toolbar">
